@@ -26,6 +26,10 @@
       ["toWesternDigits", kit.toWesternDigits],
       ["detectDirection", kit.detectDirection],
       ["slugifyArabic", kit.slugifyArabic],
+      ["normalizeArabicExtended", kit.normalizeArabicExtended],
+      ["sanitizeArabicInput", kit.sanitizeArabicInput],
+      ["tafqeet (if number)", (t) => { const n = kit.parseArabicInt(t); return n === null ? "—" : kit.tafqeet(n); }],
+      ["reading time", (t) => { const r = kit.estimateArabicReadingTime(t); return `${r.words} كلمة · ${r.minutes} دقيقة`; }],
     ];
     function render() {
       out.innerHTML = rows

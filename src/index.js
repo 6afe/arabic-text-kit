@@ -130,6 +130,140 @@ export function words(text) {
   return assertString(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
+/** True when two texts are equal after Arabic normalization. */
+export function arabicEquals(a, b) {
+  return normalizeArabic(assertString(a, "a")) === normalizeArabic(assertString(b, "b"));
+}
+
+function normalizeWithIndexMap(text) {
+  let normalized = "";
+  const indexMap = []; // normalized index -> original index
+  const lengthMap = []; // normalized index -> original char length
+  let pendingSpace = -1;
+
+  for (let i = 0; i < text.length; ) {
+    const char = String.fromCodePoint(text.codePointAt(i));
+    const next = i + char.length;
+
+    if (DIACRITICS.test(char) || TATWEEL.test(char)) {
+      DIACRITICS.lastIndex = 0;
+      TATWEEL.lastIndex = 0;
+      i = next;
+      continue;
+    }
+    DIACRITICS.lastIndex = 0;
+    TATWEEL.lastIndex = 0;
+
+    if (/\s/.test(char)) {
+      if (normalized.length > 0 && pendingSpace === -1) pendingSpace = i;
+      i = next;
+      continue;
+    }
+    if (pendingSpace !== -1) {
+      normalized += " ";
+      indexMap.push(pendingSpace);
+      lengthMap.push(1);
+      pendingSpace = -1;
+    }
+
+    let mapped = char
+      .replace(/[إأآٱ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي");
+    mapped = toWesternDigits(mapped).toLowerCase();
+    for (const out of mapped) {
+      normalized += out;
+      indexMap.push(i);
+      lengthMap.push(char.length);
+    }
+    i = next;
+  }
+  return { normalized, indexMap, lengthMap };
+}
+
+/**
+ * Find every occurrence of `query` in `text`, ignoring Arabic spelling
+ * variants and diacritics, and return ranges in the ORIGINAL text —
+ * ready for search highlighting.
+ *
+ * @returns {{start:number,end:number,text:string}[]}
+ */
+export function findArabicMatches(text, query) {
+  const haystack = assertString(text);
+  const needle = normalizeArabic(assertString(query, "query"));
+  if (!needle) return [];
+  const { normalized, indexMap, lengthMap } = normalizeWithIndexMap(haystack);
+
+  const matches = [];
+  let from = 0;
+  for (;;) {
+    const at = normalized.indexOf(needle, from);
+    if (at === -1) break;
+    const last = at + needle.length - 1;
+    const start = indexMap[at];
+    const end = indexMap[last] + lengthMap[last];
+    matches.push({ start, end, text: haystack.slice(start, end) });
+    from = at + needle.length;
+  }
+  return matches;
+}
+
+/** True when `text` contains `query`, ignoring Arabic spelling variants. */
+export function arabicContains(text, query) {
+  return findArabicMatches(text, query).length > 0;
+}
+
+/** Wrap text in a left-to-right isolate, safe inside RTL paragraphs. */
+export function ltrIsolate(text) {
+  return `\u2066${assertString(text)}\u2069`;
+}
+
+/** Wrap text in a right-to-left isolate, safe inside LTR paragraphs. */
+export function rtlIsolate(text) {
+  return `\u2067${assertString(text)}\u2069`;
+}
+
+/** Remove bidi control characters (marks, embeddings, overrides, isolates). */
+export function stripBidiControls(text) {
+  return assertString(text).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+}
+
+/**
+ * Parse an integer written with any mix of Western, Arabic-Indic or
+ * Eastern Arabic digits. Returns null when the text is not an integer.
+ */
+export function parseArabicInt(text) {
+  const cleaned = toWesternDigits(assertString(text))
+    .replace(/[\s\u066C,]/g, "")
+    .trim();
+  if (!/^[+-]?\d+$/.test(cleaned)) return null;
+  return Number.parseInt(cleaned, 10);
+}
+
+/** Format a number with Arabic-Indic digits, e.g. 2026 -> "٢٬٠٢٦". */
+export function formatArabicNumber(value, locale = "ar-EG") {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    throw new TypeError("value must be a number");
+  }
+  return new Intl.NumberFormat(locale).format(value);
+}
+
+/**
+ * Format a date in the Hijri (Islamic) calendar.
+ * Example: formatHijri(new Date("2026-12-16")) -> "٦ رجب ١٤٤٨ هـ" (locale-dependent)
+ */
+export function formatHijri(date, locale = "ar-SA") {
+  const value = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(value.getTime())) {
+    throw new TypeError("date must be a valid Date or date string");
+  }
+  return new Intl.DateTimeFormat(`${locale}-u-ca-islamic`, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(value);
+}
+
 export default {
   stripDiacritics,
   stripTatweel,
@@ -142,4 +276,13 @@ export default {
   detectDirection,
   slugifyArabic,
   words,
+  arabicEquals,
+  findArabicMatches,
+  arabicContains,
+  ltrIsolate,
+  rtlIsolate,
+  stripBidiControls,
+  parseArabicInt,
+  formatArabicNumber,
+  formatHijri,
 };

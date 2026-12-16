@@ -36,6 +36,23 @@ export interface FuzzyResult { item: string; score: number; }
 export declare function fuzzyArabicSearch(query: string, items: string[], options?: { threshold?: number; limit?: number }): FuzzyResult[];
 export declare function numberToArabicWords(value: number): string;
 export declare function tafqeet(value: number, currency?: string): string;
+export declare function transliterateArabic(text: string): string;
+export declare function arabicOrdinal(value: number, gender?: "m" | "f"): string;
+export interface PluralForms {
+  zero?: string; one?: string; two?: string;
+  few?: string; many?: string; other?: string;
+}
+export declare function pluralizeArabic(
+  count: number,
+  forms: PluralForms,
+  options?: { withNumber?: boolean; arabicDigits?: boolean },
+): string;
+export declare function formatArabicCompact(value: number, locale?: string): string;
+export declare function formatArabicRelativeTime(
+  date: Date | string,
+  options?: { locale?: string; now?: Date | string },
+): string;
+export declare function normalizeSaudiPhone(text: string): string | null;
 
 declare const arabicTextKit: {
   stripDiacritics: typeof stripDiacritics;
@@ -66,5 +83,11 @@ declare const arabicTextKit: {
   fuzzyArabicSearch: typeof fuzzyArabicSearch;
   numberToArabicWords: typeof numberToArabicWords;
   tafqeet: typeof tafqeet;
+  transliterateArabic: typeof transliterateArabic;
+  arabicOrdinal: typeof arabicOrdinal;
+  pluralizeArabic: typeof pluralizeArabic;
+  formatArabicCompact: typeof formatArabicCompact;
+  formatArabicRelativeTime: typeof formatArabicRelativeTime;
+  normalizeSaudiPhone: typeof normalizeSaudiPhone;
 };
 export default arabicTextKit;

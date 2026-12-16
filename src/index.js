@@ -426,6 +426,126 @@ export function tafqeet(value, currency = "ريالًا") {
 }
 
 
+/**
+ * Transliterate Arabic text to Latin letters, preserving spaces and
+ * punctuation. Shadda (ّ) doubles the previous consonant.
+ * Example: transliterateArabic("محمّد") -> "mhmmd"
+ */
+export function transliterateArabic(text) {
+  const value = stripTatweel(assertString(text));
+  let result = "";
+  for (const char of value) {
+    if (char === "\u0651") {
+      const last = result.match(/[a-z]+$/)?.[0] ?? "";
+      result += last.slice(-2) === "sh" || last.slice(-2) === "kh" ||
+        last.slice(-2) === "th" || last.slice(-2) === "dh" ||
+        last.slice(-2) === "gh"
+        ? last.slice(-2)
+        : last.slice(-1);
+    } else if (DIACRITICS.test(char)) {
+      DIACRITICS.lastIndex = 0;
+    } else if (char in TRANSLITERATION) {
+      result += TRANSLITERATION[char];
+    } else {
+      result += toWesternDigits(char);
+    }
+    DIACRITICS.lastIndex = 0;
+  }
+  return result;
+}
+
+const ORDINALS_M = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر", "العشرون"];
+const ORDINALS_F = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة", "الثانية عشرة", "الثالثة عشرة", "الرابعة عشرة", "الخامسة عشرة", "السادسة عشرة", "السابعة عشرة", "الثامنة عشرة", "التاسعة عشرة", "العشرون"];
+
+/**
+ * Arabic ordinal word for 1-20, masculine by default.
+ * Example: arabicOrdinal(3) -> "الثالث", arabicOrdinal(3, "f") -> "الثالثة".
+ * Larger numbers fall back to the numeral itself.
+ */
+export function arabicOrdinal(value, gender = "m") {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new TypeError("value must be a positive integer");
+  }
+  const table = gender === "f" ? ORDINALS_F : ORDINALS_M;
+  return table[value] ?? String(value);
+}
+
+/**
+ * Pick the correct Arabic plural form for a count, following the
+ * zero/one/two/few (3-10)/many (11-99)/other (100+) categories.
+ * Example: pluralizeArabic(5, {few:"كتب", many:"كتابًا", other:"كتاب"})
+ *          -> "5 كتب"
+ */
+export function pluralizeArabic(count, forms, options = {}) {
+  if (typeof count !== "number" || Number.isNaN(count)) {
+    throw new TypeError("count must be a number");
+  }
+  if (!forms || typeof forms !== "object") {
+    throw new TypeError("forms must be an object");
+  }
+  const abs = Math.abs(count);
+  const category =
+    abs === 0 ? "zero" :
+    abs === 1 ? "one" :
+    abs === 2 ? "two" :
+    abs % 100 >= 3 && abs % 100 <= 10 ? "few" :
+    abs % 100 >= 11 && abs % 100 <= 99 ? "many" : "other";
+  const form = forms[category] ?? forms.other ?? forms.many ?? forms.few;
+  if (!form) throw new TypeError(`forms.${category} (or forms.other) is required`);
+  if (options.withNumber === false) return form;
+  const number = options.arabicDigits ? toArabicDigits(String(count)) : String(count);
+  return `${number} ${form}`;
+}
+
+/** Compact Arabic number, e.g. 12500 -> "١٢٫٥ ألف" (locale-dependent). */
+export function formatArabicCompact(value, locale = "ar-EG") {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    throw new TypeError("value must be a number");
+  }
+  return new Intl.NumberFormat(locale, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/**
+ * Arabic relative time, e.g. "قبل ساعتين" / "بعد ٣ أيام".
+ * Accepts a Date or date string; `now` can be injected for testing.
+ */
+export function formatArabicRelativeTime(date, options = {}) {
+  const { locale = "ar", now = new Date() } = options;
+  const value = date instanceof Date ? date : new Date(date);
+  const reference = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(value.getTime()) || Number.isNaN(reference.getTime())) {
+    throw new TypeError("date and now must be valid dates");
+  }
+  const seconds = Math.round((value.getTime() - reference.getTime()) / 1000);
+  const units = [
+    ["year", 31_536_000], ["month", 2_592_000], ["week", 604_800],
+    ["day", 86_400], ["hour", 3_600], ["minute", 60], ["second", 1],
+  ];
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size || unit === "second") {
+      return formatter.format(Math.round(seconds / size), unit);
+    }
+  }
+}
+
+/**
+ * Normalize a Saudi mobile number to international form.
+ * Accepts Arabic digits and 05 / 966 / 00966 / +966 prefixes.
+ * Returns "+9665XXXXXXXX", or null when it is not a Saudi mobile.
+ */
+export function normalizeSaudiPhone(text) {
+  let digits = toWesternDigits(assertString(text)).replace(/[\s\-()]/g, "");
+  if (digits.startsWith("+")) digits = digits.slice(1);
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = `966${digits.slice(1)}`;
+  if (!digits.startsWith("966") && digits.length === 9) digits = `966${digits}`;
+  return /^9665\d{8}$/.test(digits) ? `+${digits}` : null;
+}
+
 export default {
   stripDiacritics,
   stripTatweel,
@@ -455,4 +575,10 @@ export default {
   fuzzyArabicSearch,
   numberToArabicWords,
   tafqeet,
+  transliterateArabic,
+  arabicOrdinal,
+  pluralizeArabic,
+  formatArabicCompact,
+  formatArabicRelativeTime,
+  normalizeSaudiPhone,
 };

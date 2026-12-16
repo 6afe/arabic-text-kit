@@ -104,11 +104,26 @@ const hits = index.filter((title) => title.includes(query));
 | `arabicSimilarity(a, b)` | 0–1 similarity after Arabic folding |
 | `fuzzyArabicSearch(query, items, options?)` | Ranked fuzzy search over Arabic strings |
 | `numberToArabicWords(n)` / `tafqeet(n, currency?)` | Number to Arabic words for invoices |
+| `transliterateArabic(text)` | Arabic to Latin letters (محمّد → mhmmd) |
+| `arabicOrdinal(n, gender?)` | Ordinal words: الأول / الأولى … العشرون |
+| `pluralizeArabic(count, forms, options?)` | Correct Arabic plural category (5 كتب، 25 كتابًا) |
+| `formatArabicCompact(n, locale?)` | Compact numbers (١٢٫٥ ألف) |
+| `formatArabicRelativeTime(date, options?)` | قبل ساعتين / بعد ٣ أيام |
+| `normalizeSaudiPhone(text)` | Saudi mobile to +9665XXXXXXXX, Arabic digits accepted |
 
 `normalizeArabic` options: `tehMarbuta`, `alefMaksura`, `digits`,
 `lowercase` — all default to `true`.
 
 TypeScript types are included.
+
+## CLI
+
+```bash
+npx arabic-text-kit normalize "الإدارة"      # الاداره
+npx arabic-text-kit slug "مرحبا بالعالم"     # mrhba-balaalm
+npx arabic-text-kit tafqeet 1250             # ألف ومئتان وخمسون ريالًا
+echo "محمّد" | npx arabic-text-kit transliterate
+```
 
 ## Demo
 

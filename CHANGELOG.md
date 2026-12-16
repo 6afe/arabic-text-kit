@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- New `arabic-text-kit` CLI (`npx arabic-text-kit normalize|slug|tafqeet|…`)
+  with stdin support.
+- `transliterateArabic` with shadda doubling.
+- `arabicOrdinal` (الأول/الأولى … العشرون) and `pluralizeArabic` with
+  correct Arabic plural categories.
+- `formatArabicCompact` and `formatArabicRelativeTime` (قبل ساعتين).
+- `normalizeSaudiPhone` to +9665XXXXXXXX, Arabic digits accepted.
+- Test suite grows to 75 tests.
+
 ## 0.3.0
 
 - Persian/Urdu letter folding: `foldExtendedLetters`, `normalizeArabicExtended`;

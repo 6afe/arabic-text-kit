@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/6afe/arabic-text-kit/issues"
   },
-  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript: search normalization, highlighting and fuzzy search, diacritic removal, digit conversion, tafqeet (number to Arabic words), RTL/bidi helpers, Hijri dates and Arabic slugs.",
+  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript: search normalization, highlighting and fuzzy search, tafqeet, transliteration, plurals, relative time, Saudi phone normalization, RTL/bidi helpers, Hijri dates, Arabic slugs, and a CLI.",
   "engines": {
     "node": ">=18"
   },
@@ -15,7 +15,9 @@
   },
   "files": [
     "src",
+    "bin",
     "README.md",
+    "README.ar.md",
     "LICENSE"
   ],
   "homepage": "https://github.com/6afe/arabic-text-kit#readme",
@@ -43,5 +45,8 @@
   },
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "0.3.0"
+  "version": "0.4.0",
+  "bin": {
+    "arabic-text-kit": "./bin/arabic-text-kit.js"
+  }
 }

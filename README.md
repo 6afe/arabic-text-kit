@@ -74,6 +74,43 @@ const query = normalizeForSearch(userInput);
 const hits = index.filter((title) => title.includes(query));
 ```
 
+### Highlight search results in React
+
+In an existing React app with `arabic-text-kit` installed, use
+`findArabicMatches` to find spelling variants and highlight the original text.
+
+```js
+import { createElement } from "react";
+import { findArabicMatches } from "arabic-text-kit";
+
+function HighlightedArabic({ text, query }) {
+  const children = [];
+  let cursor = 0;
+
+  for (const { start, end } of findArabicMatches(text, query)) {
+    children.push(text.slice(cursor, start));
+    children.push(createElement("mark", { key: start }, text.slice(start, end)));
+    cursor = end;
+  }
+
+  children.push(text.slice(cursor));
+  return createElement("span", { dir: "auto" }, children);
+}
+
+export default function App() {
+  return createElement(HighlightedArabic, {
+    text: "الإدارة الحديثة والإداره القديمة",
+    query: "الادارة",
+  });
+}
+```
+
+This highlights `الإدارة` and `الإداره` without changing how either is written.
+`start` and `end` are offsets into the original string, with `end` excluded,
+so use `text.slice(start, end)` rather than slicing a normalized copy. If the
+query is empty or has no match, the component renders the original text
+without any `<mark>` elements.
+
 ## API
 
 | Function | Description |

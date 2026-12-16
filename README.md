@@ -3,7 +3,9 @@
 [![CI](https://github.com/6afe/arabic-text-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/6afe/arabic-text-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Small, dependency-free utilities for working with Arabic text in JavaScript
+**[▶ Live demo](https://6afe.github.io/arabic-text-kit/examples/demo.html)** · [اقرأ التوثيق بالعربية](README.ar.md)
+
+Small (~5.5 kB gzipped), dependency-free utilities for working with Arabic text in JavaScript
 and TypeScript: search normalization, diacritic removal, digit conversion,
 RTL direction detection, and URL-safe Arabic slugs.
 
@@ -95,6 +97,13 @@ const hits = index.filter((title) => title.includes(query));
 | `parseArabicInt(text)` | Parse integers in any Arabic/Western digit mix |
 | `formatArabicNumber(value, locale?)` | Format with Arabic-Indic digits |
 | `formatHijri(date, locale?)` | Format a date in the Hijri calendar |
+| `foldExtendedLetters(text)` | Fold Persian/Urdu keyboard letters (ک ی گ…) to Arabic |
+| `normalizeArabicExtended(text, options?)` | Normalization including extended letters |
+| `sanitizeArabicInput(text)` | Clean user input: spacing, punctuation, bidi controls |
+| `estimateArabicReadingTime(text, wpm?)` | Word count and reading-time estimate |
+| `arabicSimilarity(a, b)` | 0–1 similarity after Arabic folding |
+| `fuzzyArabicSearch(query, items, options?)` | Ranked fuzzy search over Arabic strings |
+| `numberToArabicWords(n)` / `tafqeet(n, currency?)` | Number to Arabic words for invoices |
 
 `normalizeArabic` options: `tehMarbuta`, `alefMaksura`, `digits`,
 `lowercase` — all default to `true`.
@@ -115,8 +124,10 @@ npm test   # node --test, no dependencies to install
 ## Roadmap
 
 - [x] Hijri date formatting
-- [ ] Arabic number-to-words (تفقيط)
+- [x] Arabic number-to-words (تفقيط)
+- [x] Arabic-aware fuzzy search
 - [ ] Optional stricter transliteration table for slugs
+- [ ] Reshaping helper for PDF/Canvas renderers
 
 Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

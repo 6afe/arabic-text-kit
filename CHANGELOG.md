@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Persian/Urdu letter folding: `foldExtendedLetters`, `normalizeArabicExtended`;
+  search matching now folds these letters too.
+- `numberToArabicWords` and `tafqeet` for invoices and cheques.
+- Arabic-aware fuzzy search: `arabicSimilarity`, `fuzzyArabicSearch`.
+- `sanitizeArabicInput` and `estimateArabicReadingTime`.
+- Test suite grows to 59 tests; Arabic README and improved live demo.
+
 ## 0.2.0
 
 - Variant-insensitive search: `arabicContains`, `arabicEquals`, and

@@ -49,6 +49,18 @@ detectDirection("مرحبا بالعالم");          // "rtl"
 slugifyArabic("مرحبا بالعالم ٢٠٢٦");      // "mrhba-balaalm-2026"
 ```
 
+Search the way Arabic speakers actually type, and highlight the match in
+the original text:
+
+```js
+import { arabicContains, findArabicMatches, formatHijri } from "arabic-text-kit";
+
+arabicContains("أحمد ذهب إلى المدرسة", "احمد"); // true
+findArabicMatches("الإدارة الحديثة", "الادارة");
+// [{ start: 0, end: 7, text: "الإدارة" }]
+formatHijri(new Date()); // e.g. "٦ رجب ١٤٤٨ هـ"
+```
+
 ### Search indexing example
 
 ```js
@@ -75,6 +87,14 @@ const hits = index.filter((title) => title.includes(query));
 | `detectDirection(text)` | `"rtl"` or `"ltr"` by majority script |
 | `slugifyArabic(text)` | URL-safe Latin slug from Arabic text |
 | `words(text)` | Split into words, ignoring punctuation |
+| `arabicEquals(a, b)` | Equality after Arabic normalization |
+| `arabicContains(text, query)` | Variant-insensitive search |
+| `findArabicMatches(text, query)` | Match ranges in the original text, for highlighting |
+| `ltrIsolate(text)` / `rtlIsolate(text)` | Bidi-safe wrapping for mixed-direction text |
+| `stripBidiControls(text)` | Remove bidi control characters |
+| `parseArabicInt(text)` | Parse integers in any Arabic/Western digit mix |
+| `formatArabicNumber(value, locale?)` | Format with Arabic-Indic digits |
+| `formatHijri(date, locale?)` | Format a date in the Hijri calendar |
 
 `normalizeArabic` options: `tehMarbuta`, `alefMaksura`, `digits`,
 `lowercase` — all default to `true`.
@@ -94,7 +114,7 @@ npm test   # node --test, no dependencies to install
 
 ## Roadmap
 
-- [ ] Hijri ↔ Gregorian date helpers
+- [x] Hijri date formatting
 - [ ] Arabic number-to-words (تفقيط)
 - [ ] Optional stricter transliteration table for slugs
 

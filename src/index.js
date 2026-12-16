@@ -166,7 +166,7 @@ function normalizeWithIndexMap(text) {
       pendingSpace = -1;
     }
 
-    let mapped = char
+    let mapped = (EXTENDED_LETTERS[char] ?? char)
       .replace(/[إأآٱ]/g, "ا")
       .replace(/ة/g, "ه")
       .replace(/ى/g, "ي");
@@ -264,6 +264,168 @@ export function formatHijri(date, locale = "ar-SA") {
   }).format(value);
 }
 
+const EXTENDED_LETTERS = {
+  "ک": "ك", "ی": "ي", "ے": "ي", "ھ": "ه", "ہ": "ه",
+  "گ": "ك", "چ": "ج", "پ": "ب", "ڤ": "ف", "ژ": "ز",
+  "ڭ": "ك", "ݢ": "ك", "ڨ": "ق", "ۏ": "و",
+};
+
+/**
+ * Fold Persian/Urdu keyboard letters (ک ی گ چ پ …) to their closest
+ * Arabic equivalents. These sneak into Arabic text from Persian/Urdu
+ * keyboards and silently break search and matching.
+ */
+export function foldExtendedLetters(text) {
+  return assertString(text).replace(/[کیےھہگچپڤژڭݢڨۏ]/g, (c) => EXTENDED_LETTERS[c] ?? c);
+}
+
+/**
+ * Like normalizeArabic, but first folds Persian/Urdu letters.
+ * Use for user input that may come from mixed keyboards.
+ */
+export function normalizeArabicExtended(text, options = {}) {
+  return normalizeArabic(foldExtendedLetters(assertString(text)), options);
+}
+
+/**
+ * Clean up Arabic user input: strip bidi/control characters and tatweel,
+ * collapse repeated whitespace, and fix spacing around Arabic punctuation
+ * (، ؛ ؟) and Latin punctuation.
+ */
+export function sanitizeArabicInput(text) {
+  return stripTatweel(stripBidiControls(assertString(text)))
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+([،؛؟.!:])/g, "$1")
+    .replace(/([،؛؟])(?=\S)/g, "$1 ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Estimate reading time for Arabic text. Diacritics and tatweel do not
+ * count as words. Returns { words, minutes, seconds } where minutes is
+ * rounded up to at least 1 for non-empty text.
+ */
+export function estimateArabicReadingTime(text, wordsPerMinute = 180) {
+  if (!(wordsPerMinute > 0)) throw new TypeError("wordsPerMinute must be positive");
+  const count = words(stripTatweel(stripDiacritics(assertString(text)))).length;
+  const exactMinutes = count / wordsPerMinute;
+  return {
+    words: count,
+    minutes: count === 0 ? 0 : Math.max(1, Math.ceil(exactMinutes)),
+    seconds: Math.round(exactMinutes * 60),
+  };
+}
+
+function levenshtein(a, b) {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) rows[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      rows[i][j] = Math.min(
+        rows[i - 1][j] + 1,
+        rows[i][j - 1] + 1,
+        rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+  }
+  return rows[a.length][b.length];
+}
+
+/**
+ * Similarity (0-1) between two texts after Arabic normalization, so
+ * أ/ا and ة/ه differences cost nothing. 1 means identical after folding.
+ */
+export function arabicSimilarity(a, b) {
+  const left = normalizeArabicExtended(assertString(a, "a"));
+  const right = normalizeArabicExtended(assertString(b, "b"));
+  if (!left && !right) return 1;
+  if (!left || !right) return 0;
+  return 1 - levenshtein(left, right) / Math.max(left.length, right.length);
+}
+
+/**
+ * Fuzzy-search a list of strings with Arabic-aware similarity.
+ * Returns [{ item, score }] sorted best-first, above `threshold`.
+ */
+export function fuzzyArabicSearch(query, items, options = {}) {
+  const { threshold = 0.6, limit = 10 } = options;
+  if (!Array.isArray(items)) throw new TypeError("items must be an array of strings");
+  return items
+    .map((item) => ({ item, score: arabicSimilarity(query, item) }))
+    .filter((r) => r.score >= threshold)
+    .sort((x, y) => y.score - x.score)
+    .slice(0, limit);
+}
+
+const ONES = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
+const TEENS = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+const TENS = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+const HUNDREDS = ["", "مئة", "مئتان", "ثلاثمئة", "أربعمئة", "خمسمئة", "ستمئة", "سبعمئة", "ثمانمئة", "تسعمئة"];
+const SCALES = [
+  { value: 1_000_000_000, one: "مليار", two: "ملياران", few: "مليارات", many: "مليارًا" },
+  { value: 1_000_000, one: "مليون", two: "مليونان", few: "ملايين", many: "مليونًا" },
+  { value: 1_000, one: "ألف", two: "ألفان", few: "آلاف", many: "ألفًا" },
+];
+
+function underThousand(n) {
+  const parts = [];
+  const hundreds = Math.floor(n / 100);
+  const rest = n % 100;
+  if (hundreds) parts.push(HUNDREDS[hundreds]);
+  if (rest >= 10 && rest <= 19) {
+    parts.push(TEENS[rest - 10]);
+  } else {
+    const ones = rest % 10;
+    const tens = Math.floor(rest / 10);
+    if (ones && tens) parts.push(`${ONES[ones]} و${TENS[tens]}`);
+    else if (ones) parts.push(ONES[ones]);
+    else if (tens) parts.push(TENS[tens]);
+  }
+  return parts.join(" و");
+}
+
+function scaleWords(count, scale) {
+  if (count === 1) return scale.one;
+  if (count === 2) return scale.two;
+  if (count >= 3 && count <= 10) return `${underThousand(count)} ${scale.few}`;
+  if (count >= 100) return `${underThousand(count)} ${scale.one}`;
+  return `${underThousand(count)} ${scale.many}`;
+}
+
+/**
+ * Convert an integer to Arabic words (tafqeet / تفقيط), as used on
+ * invoices and cheques. Example: 1250 -> "ألف ومئتان وخمسون".
+ * Supports integers with absolute value below one trillion.
+ */
+export function numberToArabicWords(value) {
+  if (!Number.isInteger(value)) throw new TypeError("value must be an integer");
+  if (Math.abs(value) >= 1_000_000_000_000) throw new RangeError("value is too large");
+  if (value === 0) return "صفر";
+  if (value < 0) return `سالب ${numberToArabicWords(-value)}`;
+
+  const parts = [];
+  let remaining = value;
+  for (const scale of SCALES) {
+    const count = Math.floor(remaining / scale.value);
+    if (count) {
+      parts.push(scaleWords(count, scale));
+      remaining %= scale.value;
+    }
+  }
+  if (remaining) parts.push(underThousand(remaining));
+  return parts.join(" و");
+}
+
+/**
+ * Tafqeet with a currency label, e.g.
+ * tafqeet(1250) -> "ألف ومئتان وخمسون ريالًا"
+ */
+export function tafqeet(value, currency = "ريالًا") {
+  return `${numberToArabicWords(value)} ${currency}`;
+}
+
+
 export default {
   stripDiacritics,
   stripTatweel,
@@ -285,4 +447,12 @@ export default {
   parseArabicInt,
   formatArabicNumber,
   formatHijri,
+  foldExtendedLetters,
+  normalizeArabicExtended,
+  sanitizeArabicInput,
+  estimateArabicReadingTime,
+  arabicSimilarity,
+  fuzzyArabicSearch,
+  numberToArabicWords,
+  tafqeet,
 };

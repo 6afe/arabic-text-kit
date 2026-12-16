@@ -26,6 +26,16 @@ export declare function stripBidiControls(text: string): string;
 export declare function parseArabicInt(text: string): number | null;
 export declare function formatArabicNumber(value: number, locale?: string): string;
 export declare function formatHijri(date: Date | string, locale?: string): string;
+export declare function foldExtendedLetters(text: string): string;
+export declare function normalizeArabicExtended(text: string, options?: NormalizeOptions): string;
+export declare function sanitizeArabicInput(text: string): string;
+export interface ReadingTime { words: number; minutes: number; seconds: number; }
+export declare function estimateArabicReadingTime(text: string, wordsPerMinute?: number): ReadingTime;
+export declare function arabicSimilarity(a: string, b: string): number;
+export interface FuzzyResult { item: string; score: number; }
+export declare function fuzzyArabicSearch(query: string, items: string[], options?: { threshold?: number; limit?: number }): FuzzyResult[];
+export declare function numberToArabicWords(value: number): string;
+export declare function tafqeet(value: number, currency?: string): string;
 
 declare const arabicTextKit: {
   stripDiacritics: typeof stripDiacritics;
@@ -48,5 +58,13 @@ declare const arabicTextKit: {
   parseArabicInt: typeof parseArabicInt;
   formatArabicNumber: typeof formatArabicNumber;
   formatHijri: typeof formatHijri;
+  foldExtendedLetters: typeof foldExtendedLetters;
+  normalizeArabicExtended: typeof normalizeArabicExtended;
+  sanitizeArabicInput: typeof sanitizeArabicInput;
+  estimateArabicReadingTime: typeof estimateArabicReadingTime;
+  arabicSimilarity: typeof arabicSimilarity;
+  fuzzyArabicSearch: typeof fuzzyArabicSearch;
+  numberToArabicWords: typeof numberToArabicWords;
+  tafqeet: typeof tafqeet;
 };
 export default arabicTextKit;

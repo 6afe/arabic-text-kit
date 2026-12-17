@@ -61,6 +61,13 @@ export function toArabicDigits(text) {
   );
 }
 
+/** Convert Western digits 0-9 to Eastern Arabic (Persian/Urdu) digits ۰-۹. */
+export function toPersianDigits(text) {
+  return assertString(text).replace(/[0-9]/g, (d) =>
+    String.fromCharCode(0x06f0 + Number(d)),
+  );
+}
+
 /**
  * Normalize Arabic text so that visually equivalent spellings compare equal.
  * Useful before indexing, searching, deduplication or matching user input.
@@ -862,6 +869,7 @@ export default {
   stripTatweel,
   toWesternDigits,
   toArabicDigits,
+  toPersianDigits,
   normalizeArabic,
   normalizeForSearch,
   containsArabic,

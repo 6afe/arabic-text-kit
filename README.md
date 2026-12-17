@@ -121,6 +121,7 @@ without any `<mark>` elements.
 | `stripTatweel(text)` | Remove kashida stretching (ـ) |
 | `toWesternDigits(text)` | ٠١٢٣ / ۰۱۲۳ → 0123 |
 | `toArabicDigits(text)` | 0123 → ٠١٢٣ |
+| `toPersianDigits(text)` | 0123 → ۰۱۲۳ |
 | `containsArabic(text)` | Whether any Arabic letter is present |
 | `arabicRatio(text)` | Fraction of letters that are Arabic (0–1) |
 | `detectDirection(text)` | `"rtl"` or `"ltr"` by majority script |

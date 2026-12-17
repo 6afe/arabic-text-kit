@@ -9,6 +9,7 @@ export declare function stripDiacritics(text: string): string;
 export declare function stripTatweel(text: string): string;
 export declare function toWesternDigits(text: string): string;
 export declare function toArabicDigits(text: string): string;
+export declare function toPersianDigits(text: string): string;
 export declare function normalizeArabic(text: string, options?: NormalizeOptions): string;
 export declare function normalizeForSearch(text: string, options?: NormalizeOptions): string;
 export declare function containsArabic(text: string): boolean;
@@ -59,6 +60,7 @@ declare const arabicTextKit: {
   stripTatweel: typeof stripTatweel;
   toWesternDigits: typeof toWesternDigits;
   toArabicDigits: typeof toArabicDigits;
+  toPersianDigits: typeof toPersianDigits;
   normalizeArabic: typeof normalizeArabic;
   normalizeForSearch: typeof normalizeForSearch;
   containsArabic: typeof containsArabic;

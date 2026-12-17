@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+New:
+
+- `fixKeyboardLayout` — fix text typed with the wrong layout (`sghl` -> `سلام`), both directions, auto-detect.
+- `arabiziToArabic` / `arabicToArabizi` — Franco-Arabic chat conversion with digit letters (3=ع, 7=ح) and a common-words dictionary.
+- `stemArabic` — light stemmer for search (والكتابات -> كتاب); `ARABIC_STOPWORDS`, `removeStopwords`, `tokenizeArabic`.
+- `parseArabicDate` — Egyptian/Gulf and Levantine month names, Arabic digits (`١٥ يناير ٢٠٢٦`, `15 كانون الثاني 2026`).
+- `formatArabicCurrency` — SAR/AED/EGP/KWD/QAR/USD, numeric or spelled out with subunits.
+- `normalizeArabicPunctuation`, `arabicTextStats`, `arabicReadability`.
+
 ## 1.0.0
 
 Stable API. Dual ESM + CommonJS builds (`import` and `require` both work),

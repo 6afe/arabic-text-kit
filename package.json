@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/6afe/arabic-text-kit/issues"
   },
-  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript (ESM + CJS): search normalization, highlighting and fuzzy search, tafqeet, transliteration, plurals, ordinals, relative time, Saudi phone normalization, RTL/bidi helpers, Hijri dates, Arabic slugs, and a CLI.",
+  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript (ESM + CJS): search normalization, highlighting, fuzzy search, tafqeet, Arabizi (Franco-Arabic), keyboard-layout fix, light stemming, stopwords, Arabic date parsing, currency formatting, transliteration, plurals, ordinals, RTL/bidi helpers, Hijri dates, slugs, and a CLI.",
   "engines": {
     "node": ">=18"
   },
@@ -37,7 +37,12 @@
     "search",
     "slugify",
     "tafqeet",
-    "transliteration"
+    "transliteration",
+    "arabizi",
+    "stemming",
+    "stopwords",
+    "arabic-date",
+    "franco-arabic"
   ],
   "license": "MIT",
   "main": "./src/index.cjs",
@@ -52,7 +57,7 @@
   },
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "bin": {
     "arabic-text-kit": "./bin/arabic-text-kit.js"
   },

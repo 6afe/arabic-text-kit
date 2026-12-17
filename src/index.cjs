@@ -736,6 +736,129 @@ function normalizeSaudiPhone(text) {
   return /^9665\d{8}$/.test(digits) ? `+${digits}` : null;
 }
 
+// ---------- v1.1.0 additions ----------
+
+/** Arabic punctuation normalization: ? -> ؟ , -> ، ; -> ؛ and spacing. */
+function normalizeArabicPunctuation(text) {
+  return assertString(text)
+    .replace(/\?/g, "؟").replace(/;/g, "؛")
+    .replace(/,(?=\s|[\u0600-\u06FF])/g, "،")
+    .replace(/\s+([،؛؟.!])/g, "$1")
+    .replace(/([،؛])(?=\S)/g, "$1 ");
+}
+
+const KB_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,./`";
+const KB_AR = "ضصثقفغعهخحجدشسيبلاتنمكطئءؤرلاىةوزظذ";
+/** Fix text typed with wrong keyboard layout. direction: "en-to-ar" | "ar-to-en" | "auto" */
+function fixKeyboardLayout(text, direction = "auto") {
+  const t = assertString(text);
+  const dir = direction === "auto" ? (containsArabic(t) ? "ar-to-en" : "en-to-ar") : direction;
+  const from = dir === "en-to-ar" ? KB_EN : KB_AR;
+  const to = dir === "en-to-ar" ? KB_AR : KB_EN;
+  return [...t].map((ch) => {
+    const i = from.indexOf(ch.toLowerCase());
+    return i >= 0 ? to[i] : ch;
+  }).join("");
+}
+
+const ARABIZI_DIGITS = { "2": "ء", "3": "ع", "5": "خ", "6": "ط", "7": "ح", "8": "ق", "9": "ص" };
+const ARABIZI_WORDS = { ana:"أنا", enta:"أنت", enti:"أنتِ", howa:"هو", heya:"هي", e7na:"إحنا", shukran:"شكرًا", salam:"سلام", sabah:"صباح", el:"ال", fe:"في", men:"من", ala:"على", "3ala":"على", ma3a:"مع", mesh:"مش", la2:"لأ", aywa:"أيوه", keda:"كده", kida:"كده", dilwa2ty:"دلوقتي", bukra:"بكرة", bokra:"بكرة", habibi:"حبيبي", yalla:"يلا", tamam:"تمام", kwayes:"كويس", awi:"أوي", gedan:"جدًا", bgd:"بجد", wallahi:"والله", inshallah:"إن شاء الله", mashallah:"ما شاء الله", ahlan:"أهلًا", keefak:"كيفك", kifak:"كيفك", shlonak:"شلونك", wayed:"وايد", chithi:"چذي", raye7:"رايح", rayeh:"رايح", madrasa:"مدرسة", elmadrasa:"المدرسة", beit:"بيت", elbeit:"البيت", shughl:"شغل", akel:"أكل", maya:"مية", ahwa:"قهوة", "2ahwa":"قهوة", sahib:"صاحب", sahbi:"صاحبي", khalas:"خلاص", bas:"بس", ya3ni:"يعني", ashan:"عشان", "3ashan":"عشان", lamma:"لما", delwa2ty:"دلوقتي" };
+/** Franco-Arabic (Arabizi) chat text -> Arabic script. Dictionary + digit-letter rules. */
+function arabiziToArabic(text) {
+  return assertString(text).split(/(\s+)/).map((tok) => {
+    if (!tok.trim()) return tok;
+    const lower = tok.toLowerCase();
+    if (ARABIZI_WORDS[lower]) return ARABIZI_WORDS[lower];
+    let out = lower
+      .replace(/sh/g, "ش").replace(/kh/g, "خ").replace(/gh/g, "غ").replace(/th/g, "ث").replace(/dh/g, "ذ").replace(/ch/g, "تش")
+      .replace(/3'/g, "غ").replace(/7'/g, "خ").replace(/9'/g, "ض").replace(/6'/g, "ظ");
+    out = [...out].map((ch) => ARABIZI_DIGITS[ch] || ch).join("");
+    const map = { a:"ا", b:"ب", t:"ت", j:"ج", d:"د", r:"ر", z:"ز", s:"س", f:"ف", q:"ق", k:"ك", l:"ل", m:"م", n:"ن", h:"ه", w:"و", y:"ي", e:"ي", i:"ي", o:"و", u:"و", g:"ج", p:"ب", v:"ف", x:"كس", c:"ك" };
+    return [...out].map((ch) => map[ch] || ch).join("");
+  }).join("");
+}
+/** Arabic script -> Franco-Arabic (Arabizi) with digit letters (ع=3, ح=7...). */
+function arabicToArabizi(text) {
+  const map = { "ا":"a","أ":"a","إ":"e","آ":"a","ب":"b","ت":"t","ث":"th","ج":"j","ح":"7","خ":"5","د":"d","ذ":"dh","ر":"r","ز":"z","س":"s","ش":"sh","ص":"9","ض":"9'","ط":"6","ظ":"6'","ع":"3","غ":"gh","ف":"f","ق":"8","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","ة":"a","و":"w","ؤ":"w","ي":"y","ى":"a","ئ":"y","ء":"2" };
+  return [...stripDiacritics(assertString(text))].map((ch) => map[ch] ?? ch).join("");
+}
+
+const ARABIC_STOPWORDS = ["في","من","إلى","على","أن","إن","ما","لا","لم","لن","هو","هي","كان","كانت","يكون","هذا","هذه","ذلك","تلك","التي","الذي","مع","عن","بعد","قبل","عند","لدى","بين","غير","أي","كل","أيضا","أيضًا","قد","لقد","ثم","أو","و","ف","ب","ل","ك","حتى","إذا","لو","لكن","بل","أما","إذ","ذو","ذات","نحو","لدى","لدن","أمام","خلف","تحت","فوق","دون","حول","لدى","أنا","نحن","أنت","أنتم","هم","هن","ليس","ليست","ذاك","هؤلاء","أولئك","متى","أين","كيف","لماذا","ماذا","منذ","خلال","ضد","نفس","ذات","أكثر","أقل","جدا","جدًا"];
+const STOP_SET = new Set(ARABIC_STOPWORDS.map((w) => normalizeArabic(w)));
+/** Tokenize Arabic text into words (diacritics kept attached). */
+function tokenizeArabic(text) { return words(assertString(text)); }
+/** Remove Arabic stopwords. Returns remaining tokens. */
+function removeStopwords(text) {
+  return tokenizeArabic(text).filter((w) => !STOP_SET.has(normalizeArabic(w)));
+}
+
+const STEM_PREFIXES = ["وال","فال","بال","كال","لال","ال","و","ف","ب","ل","ك","س","ي","ت","ن","أ"];
+const STEM_SUFFIXES = ["هما","كما","هم","هن","كم","كن","نا","ني","ها","ه","ك","ي","ات","ون","ين","ان","ة","ت","ا"];
+/** Light Arabic stemmer: strips common prefixes/suffixes (search-grade, not root extraction). */
+function stemArabic(word) {
+  let w = normalizeArabic(assertString(word).trim());
+  if (w.length <= 3) return w;
+  for (const p of STEM_PREFIXES) {
+    if (w.startsWith(p) && w.length - p.length >= 3) { w = w.slice(p.length); break; }
+  }
+  for (const s of STEM_SUFFIXES) {
+    if (w.endsWith(s) && w.length - s.length >= 3) { w = w.slice(0, -s.length); break; }
+  }
+  return w;
+}
+
+const MONTHS = { "يناير":1,"كانون الثاني":1,"فبراير":2,"شباط":2,"مارس":3,"آذار":3,"أبريل":4,"نيسان":4,"مايو":5,"أيار":5,"يونيو":6,"حزيران":6,"يوليو":7,"تموز":7,"أغسطس":8,"آب":8,"سبتمبر":9,"أيلول":9,"أكتوبر":10,"تشرين الأول":10,"نوفمبر":11,"تشرين الثاني":11,"ديسمبر":12,"كانون الأول":12 };
+/** Parse Arabic date text like "١٥ يناير ٢٠٢٦" or "15 كانون الثاني 2026" -> Date (UTC) or null. */
+function parseArabicDate(text) {
+  const t = toWesternDigits(assertString(text)).trim();
+  const m = t.match(/(\d{1,2})\s+(.+?)\s+(\d{4})/) || t.match(/(.+?)\s+(\d{1,2})[،,]?\s+(\d{4})/);
+  if (!m) return null;
+  let day, monthName, year;
+  if (/^\d/.test(m[1])) { day = +m[1]; monthName = m[2].trim(); year = +m[3]; }
+  else { monthName = m[1].trim(); day = +m[2]; year = +m[3]; }
+  const month = MONTHS[monthName];
+  if (!month || day < 1 || day > 31) return null;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCDate() === day ? d : null;
+}
+
+const CURRENCIES = { SAR:{name:"ريال",sub:"هللة",locale:"ar-SA"}, AED:{name:"درهم",sub:"فلس",locale:"ar-AE"}, EGP:{name:"جنيه",sub:"قرش",locale:"ar-EG"}, KWD:{name:"دينار",sub:"فلس",locale:"ar-KW"}, QAR:{name:"ريال",sub:"درهم",locale:"ar-QA"}, USD:{name:"دولار",sub:"سنت",locale:"ar-US"} };
+/** Format money in Arabic, optionally spelled out (tafqeet-style). */
+function formatArabicCurrency(amount, currency = "SAR", options = {}) {
+  const c = CURRENCIES[currency] || CURRENCIES.SAR;
+  if (options.words) {
+    const whole = Math.floor(Math.abs(amount));
+    const frac = Math.round((Math.abs(amount) - whole) * 100);
+    let out = `${tafqeet(whole, c.name)}`;
+    if (frac) out += ` و${numberToArabicWords(frac)} ${c.sub}`;
+    return (amount < 0 ? "ناقص " : "") + out;
+  }
+  return new Intl.NumberFormat(options.locale || c.locale, { style: "currency", currency }).format(amount);
+}
+
+/** Text statistics: characters, words, sentences, avg word length, Arabic ratio. */
+function arabicTextStats(text) {
+  const t = assertString(text);
+  const ws = words(t);
+  const sentences = t.split(/[.!؟?؛\n]+/).filter((s) => s.trim()).length;
+  return {
+    characters: [...t].length,
+    words: ws.length,
+    sentences,
+    avgWordLength: ws.length ? +(ws.join("").length / ws.length).toFixed(2) : 0,
+    avgSentenceLength: sentences ? +(ws.length / sentences).toFixed(2) : 0,
+    arabicRatio: +arabicRatio(t).toFixed(3),
+    readingMinutes: estimateArabicReadingTime(t).minutes,
+  };
+}
+/** Rough Arabic readability score 0-100 (higher = easier), from sentence/word length. */
+function arabicReadability(text) {
+  const st = arabicTextStats(text);
+  if (!st.words) return 0;
+  const score = 100 - Math.max(0, st.avgSentenceLength - 8) * 2.2 - Math.max(0, st.avgWordLength - 4) * 9;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
 module.exports = {
   stripDiacritics,
   stripTatweel,
@@ -776,6 +899,18 @@ module.exports = {
   compareArabic,
   sortArabic,
   normalizeSaudiPhone,
+  normalizeArabicPunctuation,
+  fixKeyboardLayout,
+  arabiziToArabic,
+  arabicToArabizi,
+  ARABIC_STOPWORDS,
+  tokenizeArabic,
+  removeStopwords,
+  stemArabic,
+  parseArabicDate,
+  formatArabicCurrency,
+  arabicTextStats,
+  arabicReadability,
 };
 
 module.exports.default = module.exports;

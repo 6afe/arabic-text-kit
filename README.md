@@ -115,6 +115,14 @@ so use `text.slice(start, end)` rather than slicing a normalized copy. If the
 query is empty or has no match, the component renders the original text
 without any `<mark>` elements.
 
+```js
+fixKeyboardLayout("sghl");                    // "سلام"
+arabiziToArabic("ana raye7 elmadrasa bukra"); // "أنا رايح المدرسة بكرة"
+stemArabic("والكتابات");                      // "كتاب"
+parseArabicDate("١٥ يناير ٢٠٢٦");             // Date 2026-01-15
+formatArabicCurrency(1234.5, "SAR", { words: true });
+```
+
 ## API
 
 | Function | Description |
@@ -155,6 +163,14 @@ without any `<mark>` elements.
 | `truncateArabic(text, maxLength, options?)` | Grapheme-safe truncation (diacritics/emoji never split) |
 | `compareArabic(a, b)` / `sortArabic(items)` | Arabic collation sorting |
 | `normalizeSaudiPhone(text)` | Saudi mobile to +9665XXXXXXXX, Arabic digits accepted |
+| `fixKeyboardLayout(text, direction?)` | Fix wrong-layout typing: `sghl` → `سلام` (auto-detect) |
+| `arabiziToArabic(text)` / `arabicToArabizi(text)` | Franco-Arabic chat ⇄ Arabic script (3=ع، 7=ح) |
+| `stemArabic(word)` | Light stemmer for search: والكتابات → كتاب |
+| `ARABIC_STOPWORDS` / `removeStopwords(text)` / `tokenizeArabic(text)` | Stopword list, removal, tokenization |
+| `parseArabicDate(text)` | `١٥ يناير ٢٠٢٦` / `15 كانون الثاني 2026` → Date |
+| `formatArabicCurrency(amount, currency?, options?)` | SAR/AED/EGP… numeric or spelled out |
+| `normalizeArabicPunctuation(text)` | ? → ؟ ، spacing fixes |
+| `arabicTextStats(text)` / `arabicReadability(text)` | Counts, averages, 0–100 readability |
 
 `normalizeArabic` options: `tehMarbuta`, `alefMaksura`, `hamza` (ؤ→و، ئ→ي),
 `extendedLetters` (Persian/Urdu ک ی گ…), `digits`, `lowercase` — all default

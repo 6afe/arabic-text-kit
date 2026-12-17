@@ -82,6 +82,20 @@ export declare function compareArabic(a: string, b: string, locale?: string): nu
 export declare function sortArabic(items: string[], locale?: string): string[];
 export declare function normalizeSaudiPhone(text: string): string | null;
 
+export declare function normalizeArabicPunctuation(text: string): string;
+export declare function fixKeyboardLayout(text: string, direction?: "en-to-ar" | "ar-to-en" | "auto"): string;
+export declare function arabiziToArabic(text: string): string;
+export declare function arabicToArabizi(text: string): string;
+export declare const ARABIC_STOPWORDS: string[];
+export declare function tokenizeArabic(text: string): string[];
+export declare function removeStopwords(text: string): string[];
+export declare function stemArabic(word: string): string;
+export declare function parseArabicDate(text: string): Date | null;
+export declare function formatArabicCurrency(amount: number, currency?: string, options?: { words?: boolean; locale?: string }): string;
+export interface ArabicTextStats { characters: number; words: number; sentences: number; avgWordLength: number; avgSentenceLength: number; arabicRatio: number; readingMinutes: number; }
+export declare function arabicTextStats(text: string): ArabicTextStats;
+export declare function arabicReadability(text: string): number;
+
 declare const arabicTextKit: {
   stripDiacritics: typeof stripDiacritics;
   stripTatweel: typeof stripTatweel;
@@ -122,5 +136,17 @@ declare const arabicTextKit: {
   compareArabic: typeof compareArabic;
   sortArabic: typeof sortArabic;
   normalizeSaudiPhone: typeof normalizeSaudiPhone;
+  normalizeArabicPunctuation: typeof normalizeArabicPunctuation;
+  fixKeyboardLayout: typeof fixKeyboardLayout;
+  arabiziToArabic: typeof arabiziToArabic;
+  arabicToArabizi: typeof arabicToArabizi;
+  ARABIC_STOPWORDS: typeof ARABIC_STOPWORDS;
+  tokenizeArabic: typeof tokenizeArabic;
+  removeStopwords: typeof removeStopwords;
+  stemArabic: typeof stemArabic;
+  parseArabicDate: typeof parseArabicDate;
+  formatArabicCurrency: typeof formatArabicCurrency;
+  arabicTextStats: typeof arabicTextStats;
+  arabicReadability: typeof arabicReadability;
 };
 export default arabicTextKit;

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+Rebrand: **arabic-text-kit is now Bayān (بيان)**, published on npm as
+`@6afe/bayan` (the unscoped names `bayan` and `bayaan` were already taken).
+No API changes. The CLI is now `bayan`, with `arabic-text-kit` kept as an
+alias. The GitHub repository keeps its original name so existing links keep
+working. The old `arabic-text-kit` npm package is deprecated in favour of
+`@6afe/bayan`.
+
+
 ## 1.1.0
 
 New:

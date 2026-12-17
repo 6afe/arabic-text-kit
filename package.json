@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/6afe/arabic-text-kit/issues"
   },
-  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript (ESM + CJS): search normalization, highlighting, fuzzy search, tafqeet, Arabizi (Franco-Arabic), keyboard-layout fix, light stemming, stopwords, Arabic date parsing, currency formatting, transliteration, plurals, ordinals, RTL/bidi helpers, Hijri dates, slugs, and a CLI.",
+  "description": "Bayān (بيان) — dependency-free Arabic text utilities for JavaScript and TypeScript (ESM + CJS): search normalization, highlighting, fuzzy search, tafqeet, Arabizi (Franco-Arabic), keyboard-layout fix, light stemming, stopwords, Arabic date parsing, currency formatting, transliteration, plurals, ordinals, RTL/bidi helpers, Hijri dates, slugs, and a CLI. Formerly arabic-text-kit.",
   "engines": {
     "node": ">=18"
   },
@@ -42,11 +42,13 @@
     "stemming",
     "stopwords",
     "arabic-date",
-    "franco-arabic"
+    "franco-arabic",
+    "bayan",
+    "بيان"
   ],
   "license": "MIT",
   "main": "./src/index.cjs",
-  "name": "arabic-text-kit",
+  "name": "@6afe/bayan",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/6afe/arabic-text-kit.git"
@@ -57,8 +59,9 @@
   },
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "bin": {
+    "bayan": "./bin/arabic-text-kit.js",
     "arabic-text-kit": "./bin/arabic-text-kit.js"
   },
   "module": "./src/index.js",

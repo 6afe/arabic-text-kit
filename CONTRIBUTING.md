@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve arabic-text-kit!
+Thanks for helping improve Bayān (بيان)!
 
 ## Getting started
 

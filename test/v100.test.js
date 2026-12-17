@@ -182,7 +182,7 @@ test("CommonJS build exposes the same API as ESM", () => {
 
 test("CLI version, ordinal, and clean errors", () => {
   const cli = new URL("../bin/arabic-text-kit.js", import.meta.url).pathname;
-  assert.equal(execFileSync("node", [cli, "--version"], { encoding: "utf8" }).trim(), "1.1.0");
+  assert.equal(execFileSync("node", [cli, "--version"], { encoding: "utf8" }).trim(), "1.2.0");
   assert.equal(
     execFileSync("node", [cli, "ordinal", "25"], { encoding: "utf8" }).trim(),
     "الخامس والعشرون",

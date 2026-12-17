@@ -1,5 +1,5 @@
 /**
- * arabic-text-kit
+ * Bayān (بيان) — formerly arabic-text-kit
  * Small, dependency-free utilities for working with Arabic text in
  * JavaScript and TypeScript applications: search normalization,
  * diacritic removal, digit conversion, direction detection and slugs.

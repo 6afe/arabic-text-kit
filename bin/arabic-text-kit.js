@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * arabic-text-kit CLI
+ * Bayān (بيان) CLI
  *
- *   arabic-text-kit normalize "الإدارة"
- *   arabic-text-kit slug "مرحبا بالعالم"
- *   arabic-text-kit transliterate "محمّد"
- *   arabic-text-kit tafqeet 1250
- *   arabic-text-kit ordinal 25
- *   arabic-text-kit direction "Hello مرحبا"
- *   echo "الإدارة" | arabic-text-kit normalize
+ *   bayan normalize "الإدارة"
+ *   bayan slug "مرحبا بالعالم"
+ *   bayan transliterate "محمّد"
+ *   bayan tafqeet 1250
+ *   bayan ordinal 25
+ *   bayan direction "Hello مرحبا"
+ *   echo "الإدارة" | bayan normalize
  */
 import { readFileSync } from "node:fs";
 import {
@@ -50,10 +50,10 @@ const COMMANDS = {
   },
 };
 
-const HELP = `arabic-text-kit — Arabic text utilities
+const HELP = `Bayān (بيان) — Arabic text utilities
 
-Usage: arabic-text-kit <command> [text...]
-       echo "text" | arabic-text-kit <command>
+Usage: bayan <command> [text...]
+       echo "text" | bayan <command>
 
 Commands:
   normalize        Normalize Arabic for search (الإدارة -> الاداره)
@@ -100,7 +100,7 @@ if (!input && !process.stdin.isTTY) {
 }
 
 if (!input) {
-  console.error(`Missing text. Usage: arabic-text-kit ${command} "text"`);
+  console.error(`Missing text. Usage: bayan ${command} "text"`);
   process.exit(1);
 }
 

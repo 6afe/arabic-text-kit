@@ -1,4 +1,9 @@
-# arabic-text-kit
+# Bayān · بَيَان
+
+**خلّ النص العربي واضح للكمبيوتر.**
+
+`@6afe/bayan` · سابقًا `arabic-text-kit`
+
 
 [▶ تجربة حية](https://6afe.github.io/arabic-text-kit/examples/demo.html) · [English README](README.md)
 
@@ -11,13 +16,13 @@
 ## التثبيت
 
 ```bash
-npm install arabic-text-kit
+npm install @6afe/bayan
 ```
 
 ## مثال سريع
 
 ```js
-import { normalizeArabic, arabicContains, tafqeet } from "arabic-text-kit";
+import { normalizeArabic, arabicContains, tafqeet } from "@6afe/bayan";
 
 normalizeArabic("الإدارةُ الحديثة");        // "الاداره الحديثه"
 arabicContains("أحمد ذهب إلى المدرسة", "احمد"); // true
@@ -27,3 +32,5 @@ tafqeet(1250);                               // "ألف ومئتان وخمسو�
 التوثيق الكامل لقائمة الدوال في [README الإنجليزي](README.md).
 المساهمات مرحب بها — شوف [CONTRIBUTING.md](CONTRIBUTING.md).
 الرخصة: MIT.
+
+> ملاحظة: المكتبة كانت منشورة باسم `arabic-text-kit` وصارت **بيان (Bayān)** على npm باسم `@6afe/bayan`. اسم مستودع GitHub يبقى كما هو حتى لا تنكسر الروابط الحالية، وأمر `arabic-text-kit` في سطر الأوامر يبقى اختصارًا لـ`bayan`.

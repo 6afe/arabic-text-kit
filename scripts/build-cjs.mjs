@@ -1,6 +1,6 @@
 /**
  * Generate src/index.cjs from src/index.js so CommonJS consumers can
- * `require("arabic-text-kit")` without a bundler. The ESM source is the
+ * `require("@6afe/bayan")` without a bundler. The ESM source is the
  * single source of truth; run `npm run build:cjs` after editing it.
  * test/v100.test.js verifies the two builds expose the same API.
  */

@@ -1,9 +1,27 @@
-# arabic-text-kit
+<div align="center">
+
+# Bayān · بَيَان
+
+**Make Arabic text clear to computers.**
+**خلّ النص العربي واضح للكمبيوتر.**
+
+`@6afe/bayan` · formerly `arabic-text-kit`
+
+</div>
+
 
 [![CI](https://github.com/6afe/arabic-text-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/6afe/arabic-text-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **[▶ Live demo](https://6afe.github.io/arabic-text-kit/examples/demo.html)** · [اقرأ التوثيق بالعربية](README.ar.md)
+
+> **Rebrand note:** this library was formerly published as `arabic-text-kit`.
+> It is now **Bayān (بيان)** on npm as `@6afe/bayan`. The GitHub repository
+> keeps its original name (`6afe/arabic-text-kit`) so existing links — including
+> the Claude for Open Source application that references it — keep working.
+> The old `arabic-text-kit` CLI command remains as an alias of `bayan`.
+
+
 
 Small (~9.5 kB gzipped ESM), dependency-free utilities for working with Arabic text in JavaScript
 and TypeScript: search normalization, diacritic removal, digit conversion,
@@ -23,12 +41,12 @@ Arabic-language apps. This library normalizes those differences in one call.
 ## Install
 
 ```bash
-npm install arabic-text-kit
+npm install @6afe/bayan
 ```
 
 Works in Node ≥ 18, browsers, Deno and Bun. Both module systems are
-supported — `import { normalizeArabic } from "arabic-text-kit"` and
-`const { normalizeArabic } = require("arabic-text-kit")` — with no
+supported — `import { normalizeArabic } from "@6afe/bayan"` and
+`const { normalizeArabic } = require("@6afe/bayan")` — with no
 dependencies and no build step.
 
 ## Usage
@@ -41,7 +59,7 @@ import {
   toArabicDigits,
   detectDirection,
   slugifyArabic,
-} from "arabic-text-kit";
+} from "@6afe/bayan";
 
 normalizeArabic("الإدارةُ الحديثة");      // "الاداره الحديثه"
 normalizeArabic("مدرسة") === normalizeArabic("مدرسه"); // true
@@ -57,7 +75,7 @@ Search the way Arabic speakers actually type, and highlight the match in
 the original text:
 
 ```js
-import { arabicContains, findArabicMatches, highlightArabicMatches, formatHijri } from "arabic-text-kit";
+import { arabicContains, findArabicMatches, highlightArabicMatches, formatHijri } from "@6afe/bayan";
 
 arabicContains("أحمد ذهب إلى المدرسة", "احمد"); // true
 findArabicMatches("الإدارة الحديثة", "الادارة");
@@ -70,7 +88,7 @@ formatHijri(new Date()); // e.g. "٦ رجب ١٤٤٨ هـ"
 ### Search indexing example
 
 ```js
-import { normalizeForSearch } from "arabic-text-kit";
+import { normalizeForSearch } from "@6afe/bayan";
 
 // Index once, then normalize every query the same way:
 const index = articles.map((a) => normalizeForSearch(a.title));
@@ -80,12 +98,12 @@ const hits = index.filter((title) => title.includes(query));
 
 ### Highlight search results in React
 
-In an existing React app with `arabic-text-kit` installed, use
+In an existing React app with `@6afe/bayan` installed, use
 `findArabicMatches` to find spelling variants and highlight the original text.
 
 ```js
 import { createElement } from "react";
-import { findArabicMatches } from "arabic-text-kit";
+import { findArabicMatches } from "@6afe/bayan";
 
 function HighlightedArabic({ text, query }) {
   const children = [];
@@ -181,11 +199,11 @@ TypeScript types are included.
 ## CLI
 
 ```bash
-npx arabic-text-kit normalize "الإدارة"      # الاداره
-npx arabic-text-kit slug "مرحبا بالعالم"     # mrhba-balaalm
-npx arabic-text-kit tafqeet 1250             # ألف ومئتان وخمسون ريالًا
-npx arabic-text-kit ordinal 25               # الخامس والعشرون
-echo "محمّد" | npx arabic-text-kit transliterate
+npx @6afe/bayan normalize "الإدارة"      # الاداره
+npx @6afe/bayan slug "مرحبا بالعالم"     # mrhba-balaalm
+npx @6afe/bayan tafqeet 1250             # ألف ومئتان وخمسون ريالًا
+npx @6afe/bayan ordinal 25               # الخامس والعشرون
+echo "محمّد" | npx @6afe/bayan transliterate
 ```
 
 ## Demo

@@ -26,7 +26,7 @@ test("arabicOrdinal masculine and feminine", () => {
   assert.equal(arabicOrdinal(1), "الأول");
   assert.equal(arabicOrdinal(3, "f"), "الثالثة");
   assert.equal(arabicOrdinal(20), "العشرون");
-  assert.equal(arabicOrdinal(25), "25");
+  assert.equal(arabicOrdinal(25), "الخامس والعشرون");
 });
 
 test("arabicOrdinal rejects invalid input", () => {

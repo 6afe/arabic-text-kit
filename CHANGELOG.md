@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.0.0
+
+Stable API. Dual ESM + CommonJS builds (`import` and `require` both work),
+generated from one source of truth (`npm run build:cjs`).
+
+New:
+
+- `highlightArabicMatches` — wrap search matches in `<mark>` (configurable),
+  with HTML in the original text escaped by default.
+- `parseArabicNumber` — decimals with Arabic separators (`١٬٢٣٤٫٥` → `1234.5`).
+- `truncateArabic` — grapheme-safe truncation; diacritics and emoji are
+  never cut in half. Optional word-boundary cutting.
+- `compareArabic` / `sortArabic` — Arabic collation sorting.
+- `arabicOrdinal` now covers 1–100 in both genders
+  (`الخامس والعشرون`, `المئة`); larger numbers still fall back to the numeral.
+- `slugifyArabic` options: `separator` and `maxLength`.
+- CLI: `ordinal` command, `--version`, clean error messages with exit code 1.
+
+Fixed:
+
+- `findArabicMatches` returned corrupted ranges when the text contained
+  emoji or other surrogate pairs before a match.
+- Search now folds Persian/Urdu letters in the query as well as the text
+  (`arabicContains("كتاب", "کتاب")` was `false`).
+- `words()` no longer shreds vocalized words (`السَّلَامُ` stays one word).
+- `slugifyArabic` folds Persian/Urdu letters instead of dropping them
+  (`گل` → `kl`, was `-l`).
+- `formatArabicRelativeTime` no longer says "قبل 60 دقيقة" — it promotes
+  to the next unit.
+- `arabicSimilarity` uses O(n) memory instead of a full matrix, and
+  `fuzzyArabicSearch` validates options and prunes hopeless comparisons.
+- `stripDiacritics` also removes Quranic annotation marks.
+- `pluralizeArabic` uses CLDR categories via `Intl.PluralRules`
+  (correct for decimals and counts like 102).
+
+Breaking changes:
+
+- `normalizeArabic` now folds ؤ→و and ئ→ي, folds Persian/Urdu letters, and
+  decomposes presentation forms by default. Disable with
+  `{ hamza: false, extendedLetters: false }`. `normalizeArabicExtended`
+  remains as a readable alias.
+- `arabicOrdinal(21..100)` returns words instead of the numeral string.
+- `parseArabicInt` returns `null` for integers beyond
+  `Number.MAX_SAFE_INTEGER` instead of an imprecise number.
+- CLI `phone` with an invalid number now exits 1 with the error on stderr
+  (previously printed to stdout with exit 0).
+- `fuzzyArabicSearch` throws on invalid `threshold`/`limit` or non-string
+  items instead of silently misbehaving.
+
+Test suite grows to 94 tests.
+
 ## 0.4.0
 
 - New `arabic-text-kit` CLI (`npx arabic-text-kit normalize|slug|tafqeet|…`)

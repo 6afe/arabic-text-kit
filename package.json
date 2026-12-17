@@ -3,14 +3,16 @@
   "bugs": {
     "url": "https://github.com/6afe/arabic-text-kit/issues"
   },
-  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript: search normalization, highlighting and fuzzy search, tafqeet, transliteration, plurals, relative time, Saudi phone normalization, RTL/bidi helpers, Hijri dates, Arabic slugs, and a CLI.",
+  "description": "Dependency-free Arabic text utilities for JavaScript and TypeScript (ESM + CJS): search normalization, highlighting and fuzzy search, tafqeet, transliteration, plurals, ordinals, relative time, Saudi phone normalization, RTL/bidi helpers, Hijri dates, Arabic slugs, and a CLI.",
   "engines": {
     "node": ">=18"
   },
   "exports": {
     ".": {
-      "default": "./src/index.js",
-      "types": "./src/index.d.ts"
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "require": "./src/index.cjs",
+      "default": "./src/index.js"
     }
   },
   "files": [
@@ -23,30 +25,37 @@
   "homepage": "https://github.com/6afe/arabic-text-kit#readme",
   "keywords": [
     "arabic",
+    "arabic-plural",
     "arabic-search",
     "arabic-text",
     "bidi",
+    "highlighting",
     "hijri",
     "i18n",
     "normalization",
     "rtl",
     "search",
-    "slugify"
+    "slugify",
+    "tafqeet",
+    "transliteration"
   ],
   "license": "MIT",
-  "main": "./src/index.js",
+  "main": "./src/index.cjs",
   "name": "arabic-text-kit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/6afe/arabic-text-kit.git"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build:cjs": "node scripts/build-cjs.mjs"
   },
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "bin": {
     "arabic-text-kit": "./bin/arabic-text-kit.js"
-  }
+  },
+  "module": "./src/index.js",
+  "sideEffects": false
 }

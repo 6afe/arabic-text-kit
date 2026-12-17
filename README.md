@@ -5,7 +5,7 @@
 
 **[▶ Live demo](https://6afe.github.io/arabic-text-kit/examples/demo.html)** · [اقرأ التوثيق بالعربية](README.ar.md)
 
-Small (~5.5 kB gzipped), dependency-free utilities for working with Arabic text in JavaScript
+Small (~9.5 kB gzipped ESM), dependency-free utilities for working with Arabic text in JavaScript
 and TypeScript: search normalization, diacritic removal, digit conversion,
 RTL direction detection, and URL-safe Arabic slugs.
 
@@ -26,8 +26,10 @@ Arabic-language apps. This library normalizes those differences in one call.
 npm install arabic-text-kit
 ```
 
-Or use it directly in the browser as an ES module — there are no dependencies
-and no build step.
+Works in Node ≥ 18, browsers, Deno and Bun. Both module systems are
+supported — `import { normalizeArabic } from "arabic-text-kit"` and
+`const { normalizeArabic } = require("arabic-text-kit")` — with no
+dependencies and no build step.
 
 ## Usage
 
@@ -55,11 +57,13 @@ Search the way Arabic speakers actually type, and highlight the match in
 the original text:
 
 ```js
-import { arabicContains, findArabicMatches, formatHijri } from "arabic-text-kit";
+import { arabicContains, findArabicMatches, highlightArabicMatches, formatHijri } from "arabic-text-kit";
 
 arabicContains("أحمد ذهب إلى المدرسة", "احمد"); // true
 findArabicMatches("الإدارة الحديثة", "الادارة");
 // [{ start: 0, end: 7, text: "الإدارة" }]
+highlightArabicMatches("الإدارة الحديثة", "الادارة");
+// "<mark>الإدارة</mark> الحديثة"  (HTML in the text is escaped)
 formatHijri(new Date()); // e.g. "٦ رجب ١٤٤٨ هـ"
 ```
 
@@ -124,14 +128,16 @@ without any `<mark>` elements.
 | `containsArabic(text)` | Whether any Arabic letter is present |
 | `arabicRatio(text)` | Fraction of letters that are Arabic (0–1) |
 | `detectDirection(text)` | `"rtl"` or `"ltr"` by majority script |
-| `slugifyArabic(text)` | URL-safe Latin slug from Arabic text |
+| `slugifyArabic(text, options?)` | URL-safe Latin slug (`separator`, `maxLength` options) |
 | `words(text)` | Split into words, ignoring punctuation |
 | `arabicEquals(a, b)` | Equality after Arabic normalization |
 | `arabicContains(text, query)` | Variant-insensitive search |
 | `findArabicMatches(text, query)` | Match ranges in the original text, for highlighting |
+| `highlightArabicMatches(text, query, options?)` | Wrap matches in `<mark>`, HTML-escaped by default |
 | `ltrIsolate(text)` / `rtlIsolate(text)` | Bidi-safe wrapping for mixed-direction text |
 | `stripBidiControls(text)` | Remove bidi control characters |
 | `parseArabicInt(text)` | Parse integers in any Arabic/Western digit mix |
+| `parseArabicNumber(text)` | Parse decimals too: `١٬٢٣٤٫٥` → `1234.5` |
 | `formatArabicNumber(value, locale?)` | Format with Arabic-Indic digits |
 | `formatHijri(date, locale?)` | Format a date in the Hijri calendar |
 | `foldExtendedLetters(text)` | Fold Persian/Urdu keyboard letters (ک ی گ…) to Arabic |
@@ -142,14 +148,17 @@ without any `<mark>` elements.
 | `fuzzyArabicSearch(query, items, options?)` | Ranked fuzzy search over Arabic strings |
 | `numberToArabicWords(n)` / `tafqeet(n, currency?)` | Number to Arabic words for invoices |
 | `transliterateArabic(text)` | Arabic to Latin letters (محمّد → mhmmd) |
-| `arabicOrdinal(n, gender?)` | Ordinal words: الأول / الأولى … العشرون |
+| `arabicOrdinal(n, gender?)` | Ordinal words 1–100: الأول / الأولى … الخامس والعشرون … المئة |
 | `pluralizeArabic(count, forms, options?)` | Correct Arabic plural category (5 كتب، 25 كتابًا) |
 | `formatArabicCompact(n, locale?)` | Compact numbers (١٢٫٥ ألف) |
 | `formatArabicRelativeTime(date, options?)` | قبل ساعتين / بعد ٣ أيام |
+| `truncateArabic(text, maxLength, options?)` | Grapheme-safe truncation (diacritics/emoji never split) |
+| `compareArabic(a, b)` / `sortArabic(items)` | Arabic collation sorting |
 | `normalizeSaudiPhone(text)` | Saudi mobile to +9665XXXXXXXX, Arabic digits accepted |
 
-`normalizeArabic` options: `tehMarbuta`, `alefMaksura`, `digits`,
-`lowercase` — all default to `true`.
+`normalizeArabic` options: `tehMarbuta`, `alefMaksura`, `hamza` (ؤ→و، ئ→ي),
+`extendedLetters` (Persian/Urdu ک ی گ…), `digits`, `lowercase` — all default
+to `true`. Presentation forms (ﷲ، ﻻ) are decomposed automatically.
 
 TypeScript types are included.
 
@@ -159,6 +168,7 @@ TypeScript types are included.
 npx arabic-text-kit normalize "الإدارة"      # الاداره
 npx arabic-text-kit slug "مرحبا بالعالم"     # mrhba-balaalm
 npx arabic-text-kit tafqeet 1250             # ألف ومئتان وخمسون ريالًا
+npx arabic-text-kit ordinal 25               # الخامس والعشرون
 echo "محمّد" | npx arabic-text-kit transliterate
 ```
 
@@ -178,6 +188,7 @@ npm test   # node --test, no dependencies to install
 - [x] Hijri date formatting
 - [x] Arabic number-to-words (تفقيط)
 - [x] Arabic-aware fuzzy search
+- [x] Dual ESM + CommonJS builds, safe HTML highlighting
 - [ ] Optional stricter transliteration table for slugs
 - [ ] Reshaping helper for PDF/Canvas renderers
 

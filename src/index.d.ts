@@ -1,8 +1,31 @@
 export interface NormalizeOptions {
   tehMarbuta?: boolean;
   alefMaksura?: boolean;
+  /** Fold ؤ -> و and ئ -> ي (default true). */
+  hamza?: boolean;
+  /** Fold Persian/Urdu keyboard letters, e.g. ک -> ك (default true). */
+  extendedLetters?: boolean;
   digits?: boolean;
   lowercase?: boolean;
+}
+
+export interface SlugOptions {
+  /** Single character between words (default "-"). */
+  separator?: string;
+  /** Cap slug length, cut at a word boundary when possible. */
+  maxLength?: number;
+}
+
+export interface HighlightOptions {
+  open?: string;
+  close?: string;
+  /** Escape HTML in the original text (default true). */
+  escapeHtml?: boolean;
+}
+
+export interface TruncateOptions {
+  ellipsis?: string;
+  wordBoundary?: boolean;
 }
 
 export declare function stripDiacritics(text: string): string;
@@ -14,18 +37,20 @@ export declare function normalizeForSearch(text: string, options?: NormalizeOpti
 export declare function containsArabic(text: string): boolean;
 export declare function arabicRatio(text: string): number;
 export declare function detectDirection(text: string): "rtl" | "ltr";
-export declare function slugifyArabic(text: string): string;
+export declare function slugifyArabic(text: string, options?: SlugOptions): string;
 export declare function words(text: string): string[];
 export declare function arabicEquals(a: string, b: string): boolean;
 export interface ArabicMatch { start: number; end: number; text: string; }
 export declare function findArabicMatches(text: string, query: string): ArabicMatch[];
 export declare function arabicContains(text: string, query: string): boolean;
+export declare function highlightArabicMatches(text: string, query: string, options?: HighlightOptions): string;
 export declare function ltrIsolate(text: string): string;
 export declare function rtlIsolate(text: string): string;
 export declare function stripBidiControls(text: string): string;
 export declare function parseArabicInt(text: string): number | null;
-export declare function formatArabicNumber(value: number, locale?: string): string;
-export declare function formatHijri(date: Date | string, locale?: string): string;
+export declare function parseArabicNumber(text: string): number | null;
+export declare function formatArabicNumber(value: number | bigint, locale?: string): string;
+export declare function formatHijri(date: Date | string | number, locale?: string): string;
 export declare function foldExtendedLetters(text: string): string;
 export declare function normalizeArabicExtended(text: string, options?: NormalizeOptions): string;
 export declare function sanitizeArabicInput(text: string): string;
@@ -47,11 +72,14 @@ export declare function pluralizeArabic(
   forms: PluralForms,
   options?: { withNumber?: boolean; arabicDigits?: boolean },
 ): string;
-export declare function formatArabicCompact(value: number, locale?: string): string;
+export declare function formatArabicCompact(value: number | bigint, locale?: string): string;
 export declare function formatArabicRelativeTime(
-  date: Date | string,
-  options?: { locale?: string; now?: Date | string },
+  date: Date | string | number,
+  options?: { locale?: string; now?: Date | string | number },
 ): string;
+export declare function truncateArabic(text: string, maxLength: number, options?: TruncateOptions): string;
+export declare function compareArabic(a: string, b: string, locale?: string): number;
+export declare function sortArabic(items: string[], locale?: string): string[];
 export declare function normalizeSaudiPhone(text: string): string | null;
 
 declare const arabicTextKit: {
@@ -69,10 +97,12 @@ declare const arabicTextKit: {
   arabicEquals: typeof arabicEquals;
   findArabicMatches: typeof findArabicMatches;
   arabicContains: typeof arabicContains;
+  highlightArabicMatches: typeof highlightArabicMatches;
   ltrIsolate: typeof ltrIsolate;
   rtlIsolate: typeof rtlIsolate;
   stripBidiControls: typeof stripBidiControls;
   parseArabicInt: typeof parseArabicInt;
+  parseArabicNumber: typeof parseArabicNumber;
   formatArabicNumber: typeof formatArabicNumber;
   formatHijri: typeof formatHijri;
   foldExtendedLetters: typeof foldExtendedLetters;
@@ -88,6 +118,9 @@ declare const arabicTextKit: {
   pluralizeArabic: typeof pluralizeArabic;
   formatArabicCompact: typeof formatArabicCompact;
   formatArabicRelativeTime: typeof formatArabicRelativeTime;
+  truncateArabic: typeof truncateArabic;
+  compareArabic: typeof compareArabic;
+  sortArabic: typeof sortArabic;
   normalizeSaudiPhone: typeof normalizeSaudiPhone;
 };
 export default arabicTextKit;

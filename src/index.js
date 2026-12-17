@@ -5,7 +5,9 @@
  * diacritic removal, digit conversion, direction detection and slugs.
  */
 
-const DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+// Harakat/tashkeel plus Quranic annotation marks (U+0610-061A, U+06D6-06ED,
+// U+08D3-08FF). Tatweel (U+0640) is handled separately.
+const DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u08D3-\u08E1\u08E3-\u08FF]/g;
 const TATWEEL = /\u0640/g;
 const ARABIC_LETTER = /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u06FF]/g;
 const ANY_LETTER = /\p{L}/gu;
@@ -18,6 +20,15 @@ const TRANSLITERATION = {
   "ه": "h", "ة": "h", "و": "w", "ؤ": "w", "ي": "y", "ى": "a", "ئ": "y",
   "ء": "", "لا": "la",
 };
+
+// Persian/Urdu keyboard letters folded to their closest Arabic equivalents.
+const EXTENDED_LETTERS = {
+  "ک": "ك", "ی": "ي", "ے": "ي", "ھ": "ه", "ہ": "ه", "ۃ": "ه",
+  "گ": "ك", "چ": "ج", "پ": "ب", "ڤ": "ف", "ژ": "ز",
+  "ڭ": "ك", "ݢ": "ك", "ڨ": "ق", "ۏ": "و",
+  "ٹ": "ت", "ڈ": "د", "ڑ": "ر", "ں": "ن",
+};
+const EXTENDED_LETTER_RE = new RegExp(`[${Object.keys(EXTENDED_LETTERS).join("")}]`, "g");
 
 function assertString(value, name = "text") {
   if (typeof value !== "string") {
@@ -53,28 +64,34 @@ export function toArabicDigits(text) {
 /**
  * Normalize Arabic text so that visually equivalent spellings compare equal.
  * Useful before indexing, searching, deduplication or matching user input.
+ * Presentation forms (ﷲ, ﻻ) are decomposed via NFKC first.
  *
  * @param {string} text
  * @param {object} [options]
- * @param {boolean} [options.tehMarbuta=true]  ة -> ه
- * @param {boolean} [options.alefMaksura=true] ى -> ي
- * @param {boolean} [options.digits=true]      ٠١٢ -> 012
- * @param {boolean} [options.lowercase=true]   lowercase Latin letters
+ * @param {boolean} [options.tehMarbuta=true]      ة -> ه
+ * @param {boolean} [options.alefMaksura=true]     ى -> ي
+ * @param {boolean} [options.hamza=true]           ؤ -> و, ئ -> ي
+ * @param {boolean} [options.extendedLetters=true] fold Persian/Urdu letters (ک ی گ…)
+ * @param {boolean} [options.digits=true]          ٠١٢ -> 012
+ * @param {boolean} [options.lowercase=true]       lowercase Latin letters
  */
 export function normalizeArabic(text, options = {}) {
   const {
     tehMarbuta = true,
     alefMaksura = true,
+    hamza = true,
+    extendedLetters = true,
     digits = true,
     lowercase = true,
   } = options;
 
-  let result = stripTatweel(stripDiacritics(assertString(text)))
-    .replace(/[إأآٱ]/g, "ا")
-    .replace(/\u0671/g, "ا");
+  let result = stripTatweel(stripDiacritics(assertString(text).normalize("NFKC")))
+    .replace(/[إأآٱ]/g, "ا");
 
+  if (extendedLetters) result = foldExtendedLetters(result);
   if (tehMarbuta) result = result.replace(/ة/g, "ه");
   if (alefMaksura) result = result.replace(/ى/g, "ي");
+  if (hamza) result = result.replace(/ؤ/g, "و").replace(/ئ/g, "ي");
   if (digits) result = toWesternDigits(result);
   if (lowercase) result = result.toLowerCase();
 
@@ -109,10 +126,25 @@ export function detectDirection(text) {
 
 /**
  * Build a URL-safe Latin slug from Arabic (or mixed) text.
+ * Persian/Urdu letters are folded first, so گل -> "kl", not "-l".
  * Example: slugifyArabic("مرحبا بالعالم ٢٠٢٦") -> "mrhba-balaalm-2026"
+ *
+ * @param {string} text
+ * @param {object} [options]
+ * @param {string} [options.separator="-"] single character between words
+ * @param {number} [options.maxLength]     cap slug length, cut at a word boundary when possible
  */
-export function slugifyArabic(text) {
-  const normalized = toWesternDigits(stripDiacritics(assertString(text)))
+export function slugifyArabic(text, options = {}) {
+  const { separator = "-", maxLength } = options;
+  if (typeof separator !== "string" || separator.length > 1) {
+    throw new TypeError("separator must be a single character");
+  }
+  if (maxLength !== undefined && (!Number.isInteger(maxLength) || maxLength < 1)) {
+    throw new TypeError("maxLength must be a positive integer");
+  }
+  const normalized = foldExtendedLetters(
+    toWesternDigits(stripTatweel(stripDiacritics(assertString(text).normalize("NFKC")))),
+  )
     .toLowerCase()
     .replace(/لا/g, TRANSLITERATION["لا"]);
 
@@ -122,12 +154,24 @@ export function slugifyArabic(text) {
     else if (/[a-z0-9]/.test(char)) slug += char;
     else slug += "-";
   }
-  return slug.replace(/-+/g, "-").replace(/^-|-$/g, "");
+  slug = slug.replace(/-+/g, "-").replace(/^-|-$/g, "");
+  if (maxLength !== undefined && slug.length > maxLength) {
+    slug = slug.slice(0, maxLength);
+    const boundary = slug.lastIndexOf("-");
+    if (boundary > 0) slug = slug.slice(0, boundary);
+    slug = slug.replace(/-$/g, "");
+  }
+  return separator === "-" ? slug : slug.replace(/-/g, separator);
 }
 
-/** Split text into words, ignoring punctuation and extra whitespace. */
+/**
+ * Split text into words, ignoring punctuation and extra whitespace.
+ * Diacritics stay attached to their word: words("السَّلَام") -> ["السَّلَام"].
+ */
 export function words(text) {
-  return assertString(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return (assertString(text).match(/[\p{L}\p{N}\p{M}]+/gu) ?? [])
+    .map((word) => word.replace(/^\p{M}+/u, ""))
+    .filter((word) => /[\p{L}\p{N}]/u.test(word));
 }
 
 /** True when two texts are equal after Arabic normalization. */
@@ -167,14 +211,21 @@ function normalizeWithIndexMap(text) {
     }
 
     let mapped = (EXTENDED_LETTERS[char] ?? char)
+      .normalize("NFKC")
       .replace(/[إأآٱ]/g, "ا")
       .replace(/ة/g, "ه")
-      .replace(/ى/g, "ي");
+      .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي");
     mapped = toWesternDigits(mapped).toLowerCase();
     for (const out of mapped) {
       normalized += out;
-      indexMap.push(i);
-      lengthMap.push(char.length);
+      // One entry per UTF-16 code unit, so indexMap stays aligned with
+      // String.indexOf offsets even after emoji / surrogate pairs.
+      for (let k = 0; k < out.length; k++) {
+        indexMap.push(i);
+        lengthMap.push(char.length);
+      }
     }
     i = next;
   }
@@ -190,7 +241,7 @@ function normalizeWithIndexMap(text) {
  */
 export function findArabicMatches(text, query) {
   const haystack = assertString(text);
-  const needle = normalizeArabic(assertString(query, "query"));
+  const needle = normalizeArabicExtended(assertString(query, "query"));
   if (!needle) return [];
   const { normalized, indexMap, lengthMap } = normalizeWithIndexMap(haystack);
 
@@ -211,6 +262,33 @@ export function findArabicMatches(text, query) {
 /** True when `text` contains `query`, ignoring Arabic spelling variants. */
 export function arabicContains(text, query) {
   return findArabicMatches(text, query).length > 0;
+}
+
+/**
+ * Wrap every variant-insensitive match of `query` in `text`, ready for
+ * search-result highlighting. HTML in the original text is escaped by
+ * default, so the result is safe to inject as HTML.
+ *
+ * @param {object} [options]
+ * @param {string} [options.open="<mark>"]
+ * @param {string} [options.close="</mark>"]
+ * @param {boolean} [options.escapeHtml=true]
+ */
+export function highlightArabicMatches(text, query, options = {}) {
+  const { open = "<mark>", close = "</mark>", escapeHtml = true } = options;
+  const value = assertString(text);
+  const escape = (part) =>
+    escapeHtml
+      ? part.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;")
+      : part;
+  let result = "";
+  let cursor = 0;
+  for (const { start, end } of findArabicMatches(value, query)) {
+    result += escape(value.slice(cursor, start)) + open + escape(value.slice(start, end)) + close;
+    cursor = end;
+  }
+  return result + escape(value.slice(cursor));
 }
 
 /** Wrap text in a left-to-right isolate, safe inside RTL paragraphs. */
@@ -237,12 +315,30 @@ export function parseArabicInt(text) {
     .replace(/[\s\u066C,]/g, "")
     .trim();
   if (!/^[+-]?\d+$/.test(cleaned)) return null;
-  return Number.parseInt(cleaned, 10);
+  const value = Number.parseInt(cleaned, 10);
+  // Refuse silently imprecise results for very long digit strings.
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
+ * Parse a number written with any mix of Western, Arabic-Indic or Eastern
+ * Arabic digits, with ٫ (or .) as the decimal separator and ٬ / commas as
+ * thousands separators. Returns null when the text is not a number.
+ * Example: parseArabicNumber("١٬٢٣٤٫٥") -> 1234.5
+ */
+export function parseArabicNumber(text) {
+  const cleaned = toWesternDigits(assertString(text))
+    .replace(/[\s\u066C,]/g, "")
+    .replace(/\u066B/g, ".")
+    .trim();
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
 }
 
 /** Format a number with Arabic-Indic digits, e.g. 2026 -> "٢٬٠٢٦". */
 export function formatArabicNumber(value, locale = "ar-EG") {
-  if (typeof value !== "number" || Number.isNaN(value)) {
+  if ((typeof value !== "number" && typeof value !== "bigint") || Number.isNaN(value)) {
     throw new TypeError("value must be a number");
   }
   return new Intl.NumberFormat(locale).format(value);
@@ -264,24 +360,18 @@ export function formatHijri(date, locale = "ar-SA") {
   }).format(value);
 }
 
-const EXTENDED_LETTERS = {
-  "ک": "ك", "ی": "ي", "ے": "ي", "ھ": "ه", "ہ": "ه",
-  "گ": "ك", "چ": "ج", "پ": "ب", "ڤ": "ف", "ژ": "ز",
-  "ڭ": "ك", "ݢ": "ك", "ڨ": "ق", "ۏ": "و",
-};
-
 /**
  * Fold Persian/Urdu keyboard letters (ک ی گ چ پ …) to their closest
  * Arabic equivalents. These sneak into Arabic text from Persian/Urdu
  * keyboards and silently break search and matching.
  */
 export function foldExtendedLetters(text) {
-  return assertString(text).replace(/[کیےھہگچپڤژڭݢڨۏ]/g, (c) => EXTENDED_LETTERS[c] ?? c);
+  return assertString(text).replace(EXTENDED_LETTER_RE, (c) => EXTENDED_LETTERS[c] ?? c);
 }
 
 /**
- * Like normalizeArabic, but first folds Persian/Urdu letters.
- * Use for user input that may come from mixed keyboards.
+ * Alias of normalizeArabic kept for readability: since 1.0.0,
+ * normalizeArabic folds Persian/Urdu letters by default.
  */
 export function normalizeArabicExtended(text, options = {}) {
   return normalizeArabic(foldExtendedLetters(assertString(text)), options);
@@ -318,18 +408,29 @@ export function estimateArabicReadingTime(text, wordsPerMinute = 180) {
 }
 
 function levenshtein(a, b) {
-  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) rows[0][j] = j;
+  // Two-row dynamic programming: O(min) memory instead of a full matrix,
+  // so long texts do not allocate a.length * b.length cells.
+  if (a.length < b.length) [a, b] = [b, a];
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let current = new Array(b.length + 1);
   for (let i = 1; i <= a.length; i++) {
+    current[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      rows[i][j] = Math.min(
-        rows[i - 1][j] + 1,
-        rows[i][j - 1] + 1,
-        rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
       );
     }
+    [previous, current] = [current, previous];
   }
-  return rows[a.length][b.length];
+  return previous[b.length];
+}
+
+function normalizedSimilarity(left, right) {
+  if (!left && !right) return 1;
+  if (!left || !right) return 0;
+  return 1 - levenshtein(left, right) / Math.max(left.length, right.length);
 }
 
 /**
@@ -337,25 +438,42 @@ function levenshtein(a, b) {
  * أ/ا and ة/ه differences cost nothing. 1 means identical after folding.
  */
 export function arabicSimilarity(a, b) {
-  const left = normalizeArabicExtended(assertString(a, "a"));
-  const right = normalizeArabicExtended(assertString(b, "b"));
-  if (!left && !right) return 1;
-  if (!left || !right) return 0;
-  return 1 - levenshtein(left, right) / Math.max(left.length, right.length);
+  return normalizedSimilarity(
+    normalizeArabicExtended(assertString(a, "a")),
+    normalizeArabicExtended(assertString(b, "b")),
+  );
 }
 
 /**
  * Fuzzy-search a list of strings with Arabic-aware similarity.
- * Returns [{ item, score }] sorted best-first, above `threshold`.
+ * Returns [{ item, score }] sorted best-first, at or above `threshold`.
  */
 export function fuzzyArabicSearch(query, items, options = {}) {
   const { threshold = 0.6, limit = 10 } = options;
   if (!Array.isArray(items)) throw new TypeError("items must be an array of strings");
-  return items
-    .map((item) => ({ item, score: arabicSimilarity(query, item) }))
-    .filter((r) => r.score >= threshold)
-    .sort((x, y) => y.score - x.score)
-    .slice(0, limit);
+  if (!(threshold >= 0 && threshold <= 1)) {
+    throw new TypeError("threshold must be between 0 and 1");
+  }
+  if (!Number.isInteger(limit) || limit < 0) {
+    throw new TypeError("limit must be a non-negative integer");
+  }
+  const needle = normalizeArabicExtended(assertString(query, "query"));
+  const results = [];
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    if (typeof item !== "string") {
+      throw new TypeError(`items[${index}] must be a string`);
+    }
+    const candidate = normalizeArabicExtended(item);
+    // Length alone caps the achievable score; skip hopeless comparisons.
+    const maxLength = Math.max(needle.length, candidate.length);
+    if (maxLength > 0 && 1 - Math.abs(needle.length - candidate.length) / maxLength < threshold) {
+      continue;
+    }
+    const score = normalizedSimilarity(needle, candidate);
+    if (score >= threshold) results.push({ item, score });
+  }
+  return results.sort((x, y) => y.score - x.score).slice(0, limit);
 }
 
 const ONES = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
@@ -456,18 +574,31 @@ export function transliterateArabic(text) {
 
 const ORDINALS_M = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر", "العشرون"];
 const ORDINALS_F = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة", "الثانية عشرة", "الثالثة عشرة", "الرابعة عشرة", "الخامسة عشرة", "السادسة عشرة", "السابعة عشرة", "الثامنة عشرة", "التاسعة عشرة", "العشرون"];
+const ORDINAL_ONES_M = ["", "الحادي", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع"];
+const ORDINAL_ONES_F = ["", "الحادية", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة"];
+const ORDINAL_TENS = ["", "", "العشرون", "الثلاثون", "الأربعون", "الخمسون", "الستون", "السبعون", "الثمانون", "التسعون"];
 
 /**
- * Arabic ordinal word for 1-20, masculine by default.
- * Example: arabicOrdinal(3) -> "الثالث", arabicOrdinal(3, "f") -> "الثالثة".
+ * Arabic ordinal word for 1-100, masculine by default.
+ * Example: arabicOrdinal(3) -> "الثالث", arabicOrdinal(3, "f") -> "الثالثة",
+ * arabicOrdinal(25) -> "الخامس والعشرون", arabicOrdinal(100) -> "المئة".
  * Larger numbers fall back to the numeral itself.
  */
 export function arabicOrdinal(value, gender = "m") {
   if (!Number.isInteger(value) || value < 1) {
     throw new TypeError("value must be a positive integer");
   }
-  const table = gender === "f" ? ORDINALS_F : ORDINALS_M;
-  return table[value] ?? String(value);
+  if (gender !== "m" && gender !== "f") {
+    throw new TypeError('gender must be "m" or "f"');
+  }
+  if (value <= 20) return (gender === "f" ? ORDINALS_F : ORDINALS_M)[value];
+  if (value === 100) return "المئة";
+  if (value > 100) return String(value);
+  const ones = value % 10;
+  const tens = Math.floor(value / 10);
+  if (ones === 0) return ORDINAL_TENS[tens];
+  const one = (gender === "f" ? ORDINAL_ONES_F : ORDINAL_ONES_M)[ones];
+  return `${one} و${ORDINAL_TENS[tens]}`;
 }
 
 /**
@@ -477,29 +608,29 @@ export function arabicOrdinal(value, gender = "m") {
  *          -> "5 كتب"
  */
 export function pluralizeArabic(count, forms, options = {}) {
-  if (typeof count !== "number" || Number.isNaN(count)) {
-    throw new TypeError("count must be a number");
+  if (typeof count !== "number" || !Number.isFinite(count)) {
+    throw new TypeError("count must be a finite number");
   }
   if (!forms || typeof forms !== "object") {
     throw new TypeError("forms must be an object");
   }
-  const abs = Math.abs(count);
-  const category =
-    abs === 0 ? "zero" :
-    abs === 1 ? "one" :
-    abs === 2 ? "two" :
-    abs % 100 >= 3 && abs % 100 <= 10 ? "few" :
-    abs % 100 >= 11 && abs % 100 <= 99 ? "many" : "other";
+  // CLDR Arabic categories via the platform: zero/one/two/few/many/other,
+  // including correct handling of decimals (1.5 -> other) and 102 -> other.
+  const category = new Intl.PluralRules("ar").select(count);
   const form = forms[category] ?? forms.other ?? forms.many ?? forms.few;
-  if (!form) throw new TypeError(`forms.${category} (or forms.other) is required`);
+  if (typeof form !== "string") {
+    throw new TypeError(`forms.${category} (or forms.other) is required`);
+  }
   if (options.withNumber === false) return form;
-  const number = options.arabicDigits ? toArabicDigits(String(count)) : String(count);
+  const number = options.arabicDigits
+    ? toArabicDigits(String(count)).replace(".", "٫")
+    : String(count);
   return `${number} ${form}`;
 }
 
 /** Compact Arabic number, e.g. 12500 -> "١٢٫٥ ألف" (locale-dependent). */
 export function formatArabicCompact(value, locale = "ar-EG") {
-  if (typeof value !== "number" || Number.isNaN(value)) {
+  if ((typeof value !== "number" && typeof value !== "bigint") || Number.isNaN(value)) {
     throw new TypeError("value must be a number");
   }
   return new Intl.NumberFormat(locale, {
@@ -525,11 +656,68 @@ export function formatArabicRelativeTime(date, options = {}) {
     ["day", 86_400], ["hour", 3_600], ["minute", 60], ["second", 1],
   ];
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size || unit === "second") {
-      return formatter.format(Math.round(seconds / size), unit);
+  for (let i = 0; i < units.length; i++) {
+    const [unit, size] = units[i];
+    const amount = Math.round(seconds / size);
+    const isLast = i === units.length - 1;
+    // Promote when rounding would overflow the unit ("60 دقيقة" -> "ساعة").
+    const overflows = i > 0 && Math.abs(amount) * size >= units[i - 1][1];
+    if (!overflows && (Math.abs(seconds) >= size || isLast)) {
+      return formatter.format(amount, unit);
+    }
+    if (overflows) {
+      const [biggerUnit, biggerSize] = units[i - 1];
+      return formatter.format(Math.round(seconds / biggerSize), biggerUnit);
     }
   }
+}
+
+/**
+ * Truncate text to at most `maxLength` grapheme clusters (user-perceived
+ * characters), so Arabic letters with diacritics and emoji are never cut
+ * in half. The ellipsis counts toward the limit.
+ *
+ * @param {object} [options]
+ * @param {string} [options.ellipsis="…"]
+ * @param {boolean} [options.wordBoundary=false] cut at the last space when possible
+ */
+export function truncateArabic(text, maxLength, options = {}) {
+  const { ellipsis = "…", wordBoundary = false } = options;
+  const value = assertString(text);
+  assertString(ellipsis, "ellipsis");
+  if (!Number.isInteger(maxLength) || maxLength < 1) {
+    throw new TypeError("maxLength must be a positive integer");
+  }
+  const graphemes = typeof Intl.Segmenter === "function"
+    ? [...new Intl.Segmenter("ar", { granularity: "grapheme" }).segment(value)]
+        .map((part) => part.segment)
+    : [...value];
+  if (graphemes.length <= maxLength) return value;
+  const ellipsisLength = [...ellipsis].length;
+  if (maxLength <= ellipsisLength) return graphemes.slice(0, maxLength).join("");
+  let cut = graphemes.slice(0, maxLength - ellipsisLength).join("");
+  if (wordBoundary) {
+    const boundary = cut.lastIndexOf(" ");
+    if (boundary > 0) cut = cut.slice(0, boundary);
+  }
+  return cut.trimEnd() + ellipsis;
+}
+
+/** Compare two strings by Arabic collation (for Array.prototype.sort). */
+export function compareArabic(a, b, locale = "ar") {
+  return new Intl.Collator(locale).compare(assertString(a, "a"), assertString(b, "b"));
+}
+
+/** Return a new array sorted by Arabic collation; the input is not mutated. */
+export function sortArabic(items, locale = "ar") {
+  if (!Array.isArray(items)) throw new TypeError("items must be an array of strings");
+  const collator = new Intl.Collator(locale);
+  return [...items].sort((a, b) => {
+    if (typeof a !== "string" || typeof b !== "string") {
+      throw new TypeError("items must be an array of strings");
+    }
+    return collator.compare(a, b);
+  });
 }
 
 /**
@@ -561,10 +749,12 @@ export default {
   arabicEquals,
   findArabicMatches,
   arabicContains,
+  highlightArabicMatches,
   ltrIsolate,
   rtlIsolate,
   stripBidiControls,
   parseArabicInt,
+  parseArabicNumber,
   formatArabicNumber,
   formatHijri,
   foldExtendedLetters,
@@ -580,5 +770,8 @@ export default {
   pluralizeArabic,
   formatArabicCompact,
   formatArabicRelativeTime,
+  truncateArabic,
+  compareArabic,
+  sortArabic,
   normalizeSaudiPhone,
 };

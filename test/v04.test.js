@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -86,7 +87,7 @@ test("normalizeSaudiPhone rejects non-mobile numbers", () => {
 });
 
 test("CLI normalize and tafqeet work", () => {
-  const cli = new URL("../bin/arabic-text-kit.js", import.meta.url).pathname;
+  const cli = fileURLToPath(new URL("../bin/arabic-text-kit.js", import.meta.url));
   assert.equal(
     execFileSync("node", [cli, "normalize", "الإدارة"], { encoding: "utf8" }).trim(),
     "الاداره",

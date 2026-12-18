@@ -139,6 +139,9 @@ arabiziToArabic("ana raye7 elmadrasa bukra"); // "أنا رايح المدرسة
 stemArabic("والكتابات");                      // "كتاب"
 parseArabicDate("١٥ يناير ٢٠٢٦");             // Date 2026-01-15
 formatArabicCurrency(1234.5, "SAR", { words: true });
+// "ألف ومئتان وأربعة وثلاثون ريالًا وخمسون هللةً"  (2 -> "ريالان", 5 -> "خمسة ريالات")
+hijriToGregorian(1448, 7, 8);                    // Date 2026-12-17 (UTC midnight, Umm al-Qura)
+gregorianToHijri(new Date("2026-12-17"));       // { year: 1448, month: 7, day: 8 }
 ```
 
 ## API
@@ -167,6 +170,8 @@ formatArabicCurrency(1234.5, "SAR", { words: true });
 | `parseArabicNumber(text)` | Parse decimals too: `١٬٢٣٤٫٥` → `1234.5` |
 | `formatArabicNumber(value, locale?)` | Format with Arabic-Indic digits |
 | `formatHijri(date, locale?)` | Format a date in the Hijri calendar |
+| `hijriToGregorian(y, m, d, {calendar?})` | Hijri → Gregorian `Date` (UTC midnight, Umm al-Qura by default; throws `RangeError` on impossible dates) |
+| `gregorianToHijri(date, {calendar?})` | Gregorian → `{ year, month, day }` Hijri. Can differ by a day from local moon sighting |
 | `foldExtendedLetters(text)` | Fold Persian/Urdu keyboard letters (ک ی گ…) to Arabic |
 | `normalizeArabicExtended(text, options?)` | Normalization including extended letters |
 | `sanitizeArabicInput(text)` | Clean user input: spacing, punctuation, bidi controls |
@@ -187,7 +192,7 @@ formatArabicCurrency(1234.5, "SAR", { words: true });
 | `stemArabic(word)` | Light stemmer for search: والكتابات → كتاب |
 | `ARABIC_STOPWORDS` / `removeStopwords(text)` / `tokenizeArabic(text)` | Stopword list, removal, tokenization |
 | `parseArabicDate(text)` | `١٥ يناير ٢٠٢٦` / `15 كانون الثاني 2026` → Date |
-| `formatArabicCurrency(amount, currency?, options?)` | SAR/AED/EGP… numeric or spelled out |
+| `formatArabicCurrency(amount, currency?, options?)` | SAR/AED/EGP/KWD/QAR/USD, numeric or spelled out with correct agreement (`ريالان`, `خمسة ريالات`) |
 | `normalizeArabicPunctuation(text)` | ? → ؟ ، spacing fixes |
 | `arabicTextStats(text)` / `arabicReadability(text)` | Counts, averages, 0–100 readability |
 

@@ -52,6 +52,10 @@ export declare function parseArabicInt(text: string): number | null;
 export declare function parseArabicNumber(text: string): number | null;
 export declare function formatArabicNumber(value: number | bigint, locale?: string): string;
 export declare function formatHijri(date: Date | string | number, locale?: string): string;
+export interface HijriDate { year: number; month: number; day: number }
+export interface HijriOptions { calendar?: "islamic-umalqura" | "islamic-civil" | "islamic" }
+export declare function gregorianToHijri(date: Date | string | number, options?: HijriOptions): HijriDate;
+export declare function hijriToGregorian(year: number, month: number, day: number, options?: HijriOptions): Date;
 export declare function foldExtendedLetters(text: string): string;
 export declare function normalizeArabicExtended(text: string, options?: NormalizeOptions): string;
 export declare function sanitizeArabicInput(text: string): string;
@@ -121,6 +125,8 @@ declare const arabicTextKit: {
   parseArabicNumber: typeof parseArabicNumber;
   formatArabicNumber: typeof formatArabicNumber;
   formatHijri: typeof formatHijri;
+  gregorianToHijri: typeof gregorianToHijri;
+  hijriToGregorian: typeof hijriToGregorian;
   foldExtendedLetters: typeof foldExtendedLetters;
   normalizeArabicExtended: typeof normalizeArabicExtended;
   sanitizeArabicInput: typeof sanitizeArabicInput;

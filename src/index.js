@@ -367,6 +367,83 @@ export function formatHijri(date, locale = "ar-SA") {
   }).format(value);
 }
 
+const HIJRI_CALENDARS = ["islamic-umalqura", "islamic-civil", "islamic"];
+const hijriFormatters = new Map();
+function hijriParts(utcMs, calendar) {
+  let formatter = hijriFormatters.get(calendar);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(`en-u-ca-${calendar}-nu-latn`, {
+      day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC",
+    });
+    hijriFormatters.set(calendar, formatter);
+  }
+  const out = {};
+  for (const part of formatter.formatToParts(utcMs)) {
+    if (part.type === "year" || part.type === "month" || part.type === "day") {
+      out[part.type] = Number(part.value);
+    }
+  }
+  return out;
+}
+function hijriCalendarOption(options) {
+  const calendar = options?.calendar ?? "islamic-umalqura";
+  if (!HIJRI_CALENDARS.includes(calendar)) {
+    throw new TypeError(`calendar must be one of: ${HIJRI_CALENDARS.join(", ")}`);
+  }
+  return calendar;
+}
+
+/**
+ * Convert a Gregorian Date to a Hijri date { year, month, day } (month 1-12).
+ * Uses the Umm al-Qura calendar (Saudi Arabia) by default; pass
+ * { calendar: "islamic-civil" } for the tabular calendar. The Gregorian day is
+ * read in UTC. Results can differ by a day from a local moon sighting.
+ */
+export function gregorianToHijri(date, options) {
+  const calendar = hijriCalendarOption(options);
+  const value = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(value.getTime())) {
+    throw new TypeError("date must be a valid Date or date string");
+  }
+  return hijriParts(value.getTime(), calendar);
+}
+
+/**
+ * Convert a Hijri date to a Gregorian Date (UTC midnight). Complements
+ * formatHijri, so apps can accept Hijri input and store a standard Date.
+ * Throws RangeError for impossible dates (month 13, day 30 in a 29-day month)
+ * or years the runtime's calendar tables do not cover (Umm al-Qura: ~1300-1600).
+ * Example: hijriToGregorian(1448, 7, 8) -> 2026-12-17 (UTC midnight)
+ */
+export function hijriToGregorian(year, month, day, options) {
+  const calendar = hijriCalendarOption(options);
+  for (const [name, n] of [["year", year], ["month", month], ["day", day]]) {
+    if (!Number.isInteger(n) || n < 1) {
+      throw new TypeError(`${name} must be a positive integer`);
+    }
+  }
+  if (month > 12 || day > 30) {
+    throw new RangeError("Invalid Hijri date");
+  }
+  const target = (year * 12 + month) * 31 + day;
+  const key = (ms) => {
+    const p = hijriParts(ms, calendar);
+    return (p.year * 12 + p.month) * 31 + p.day;
+  };
+  const DAY = 86400000;
+  let lo = Math.floor(Date.UTC(1700, 0, 1) / DAY);
+  let hi = Math.floor(Date.UTC(2400, 0, 1) / DAY);
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (key(mid * DAY) < target) lo = mid + 1;
+    else hi = mid;
+  }
+  if (key(lo * DAY) !== target) {
+    throw new RangeError("Invalid or unsupported Hijri date");
+  }
+  return new Date(lo * DAY);
+}
+
 /**
  * Fold Persian/Urdu keyboard letters (ک ی گ چ پ …) to their closest
  * Arabic equivalents. These sneak into Arabic text from Persian/Urdu
@@ -511,6 +588,7 @@ function underThousand(n) {
 }
 
 function scaleWords(count, scale) {
+  if (count === 200) return `مئتا ${scale.one}`;
   if (count === 1) return scale.one;
   if (count === 2) return scale.two;
   if (count >= 3 && count <= 10) return `${underThousand(count)} ${scale.few}`;
@@ -827,18 +905,54 @@ export function parseArabicDate(text) {
   return d.getUTCDate() === day ? d : null;
 }
 
-const CURRENCIES = { SAR:{name:"ريال",sub:"هللة",locale:"ar-SA"}, AED:{name:"درهم",sub:"فلس",locale:"ar-AE"}, EGP:{name:"جنيه",sub:"قرش",locale:"ar-EG"}, KWD:{name:"دينار",sub:"فلس",locale:"ar-KW"}, QAR:{name:"ريال",sub:"درهم",locale:"ar-QA"}, USD:{name:"دولار",sub:"سنت",locale:"ar-US"} };
-/** Format money in Arabic, optionally spelled out (tafqeet-style). */
+// name/sub are [singular, dual, plural (3-10), accusative singular (11-99)].
+const CURRENCIES = {
+  SAR: { name: ["ريال", "ريالان", "ريالات", "ريالًا"], sub: ["هللة", "هللتان", "هللات", "هللةً"], digits: 2, locale: "ar-SA" },
+  AED: { name: ["درهم", "درهمان", "دراهم", "درهمًا"], sub: ["فلس", "فلسان", "فلوس", "فلسًا"], digits: 2, locale: "ar-AE" },
+  EGP: { name: ["جنيه", "جنيهان", "جنيهات", "جنيهًا"], sub: ["قرش", "قرشان", "قروش", "قرشًا"], digits: 2, locale: "ar-EG" },
+  KWD: { name: ["دينار", "ديناران", "دنانير", "دينارًا"], sub: ["فلس", "فلسان", "فلوس", "فلسًا"], digits: 3, locale: "ar-KW" },
+  QAR: { name: ["ريال", "ريالان", "ريالات", "ريالًا"], sub: ["درهم", "درهمان", "دراهم", "درهمًا"], digits: 2, locale: "ar-QA" },
+  USD: { name: ["دولار", "دولاران", "دولارات", "دولارًا"], sub: ["سنت", "سنتان", "سنتات", "سنتًا"], digits: 2, locale: "ar-US" },
+};
+
+// "N <noun>" with correct number agreement: ريال واحد، ريالان، خمسة ريالات، أحد عشر ريالًا، مئة ريال.
+function countedNoun(n, forms) {
+  if (n === 1) return `${forms[0]} واحد`;
+  if (n === 2) return forms[1];
+  const last2 = n % 100;
+  let noun = forms[0];
+  if (last2 >= 3 && last2 <= 10) noun = forms[2];
+  else if (last2 >= 11) noun = forms[3];
+  return `${numberToArabicWords(n)} ${noun}`;
+}
+
+/**
+ * Format money in Arabic, optionally spelled out (tafqeet-style) with correct
+ * noun agreement: 1 -> "ريال واحد", 2 -> "ريالان", 5 -> "خمسة ريالات",
+ * 11 -> "أحد عشر ريالًا", 100 -> "مئة ريال". Words mode supports
+ * SAR, AED, EGP, KWD, QAR and USD and throws for other codes; numeric mode
+ * uses Intl for any ISO code.
+ */
 export function formatArabicCurrency(amount, currency = "SAR", options = {}) {
-  const c = CURRENCIES[currency] || CURRENCIES.SAR;
-  if (options.words) {
-    const whole = Math.floor(Math.abs(amount));
-    const frac = Math.round((Math.abs(amount) - whole) * 100);
-    let out = `${tafqeet(whole, c.name)}`;
-    if (frac) out += ` و${numberToArabicWords(frac)} ${c.sub}`;
-    return (amount < 0 ? "ناقص " : "") + out;
+  if (typeof amount !== "number" || !Number.isFinite(amount)) {
+    throw new TypeError("amount must be a finite number");
   }
-  return new Intl.NumberFormat(options.locale || c.locale, { style: "currency", currency }).format(amount);
+  if (options.words) {
+    const c = CURRENCIES[currency];
+    if (!c) throw new TypeError(`words mode supports: ${Object.keys(CURRENCIES).join(", ")}`);
+    // Round once to minor units so 0.999 -> 1 whole, never "100 halalas".
+    const unit = 10 ** c.digits;
+    const minor = Math.round(Math.abs(amount) * unit);
+    const whole = Math.floor(minor / unit);
+    const frac = minor % unit;
+    if (minor / unit >= 1_000_000_000_000) throw new RangeError("value is too large");
+    const parts = [];
+    if (whole || !frac) parts.push(whole ? countedNoun(whole, c.name) : `صفر ${c.name[0]}`);
+    if (frac) parts.push(countedNoun(frac, c.sub));
+    return (amount < 0 && minor ? "ناقص " : "") + parts.join(" و");
+  }
+  const c = CURRENCIES[currency];
+  return new Intl.NumberFormat(options.locale || c?.locale || "ar-SA", { style: "currency", currency }).format(amount);
 }
 
 /** Text statistics: characters, words, sentences, avg word length, Arabic ratio. */
@@ -888,6 +1002,8 @@ export default {
   parseArabicNumber,
   formatArabicNumber,
   formatHijri,
+  gregorianToHijri,
+  hijriToGregorian,
   foldExtendedLetters,
   normalizeArabicExtended,
   sanitizeArabicInput,

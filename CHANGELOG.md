@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3.0
+
+New:
+
+- `hijriToGregorian(year, month, day, { calendar? })` and `gregorianToHijri(date, { calendar? })`
+  (issue #4). Umm al-Qura by default; `islamic-civil` and `islamic` available. Impossible dates
+  (month 13, day 30 in a 29-day month) and years outside the runtime's calendar tables throw
+  `RangeError`. Results are calendar arithmetic and can differ by a day from a local moon sighting.
+
+Fixes:
+
+- CommonJS build was stale: `require("@6afe/bayan").toPersianDigits` was missing after PR #7, which
+  turned CI red. Rebuilt; the existing ESM/CJS parity test caught it.
+- `formatArabicCurrency(..., { words: true })` now agrees the noun with the number (`ريال واحد`,
+  `ريالان`, `خمسة ريالات`, `أحد عشر ريالًا`, `مئة ريال`) instead of always using the accusative singular.
+  Fractions are rounded once to minor units (0.999 SAR is one riyal, not "100 halalas"); KWD uses 3
+  decimals; unsupported currency codes in words mode throw `TypeError` instead of silently using riyals;
+  non-finite amounts throw `TypeError`.
+- Numbers: 200 thousand/million are now `مئتا ألف` / `مئتا مليون` (was `مئتان ألف`).
+- `tafqeet(n, currency?)` is unchanged (it appends the label verbatim, so `tafqeet(500)` stays `خمسمئة ريالًا`);
+  use `formatArabicCurrency(n, "SAR", { words: true })` for grammatical currency wording.
+- CLI tests no longer fail on Windows (file URL to path).
+
+Tests: slugify hamza variants (issue #2), Hijri conversion round trips, currency agreement.
+
 ## 1.2.0
 
 Rebrand: **arabic-text-kit is now Bayān (بيان)**, published on npm as

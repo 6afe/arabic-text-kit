@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -183,7 +184,7 @@ test("CommonJS build exposes the same API as ESM", () => {
 
 test("CLI version, ordinal, and clean errors", () => {
   const cli = fileURLToPath(new URL("../bin/arabic-text-kit.js", import.meta.url));
-  assert.equal(execFileSync("node", [cli, "--version"], { encoding: "utf8" }).trim(), "1.3.0");
+  assert.equal(execFileSync("node", [cli, "--version"], { encoding: "utf8" }).trim(), JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   assert.equal(
     execFileSync("node", [cli, "ordinal", "25"], { encoding: "utf8" }).trim(),
     "الخامس والعشرون",

@@ -516,6 +516,11 @@ function levenshtein(a, b) {
 function normalizedSimilarity(left, right) {
   if (!left && !right) return 1;
   if (!left || !right) return 0;
+  // Levenshtein is O(n*m): two 50k-char texts would take ~30s. Names and
+  // UI strings are the intended input; refuse document-sized pairs.
+  if (left.length > 10000 || right.length > 10000) {
+    throw new RangeError("similarity inputs must be at most 10000 characters each");
+  }
   return 1 - levenshtein(left, right) / Math.max(left.length, right.length);
 }
 

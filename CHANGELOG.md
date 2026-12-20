@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 — 2026-12-20
+
+- Security: `arabicSimilarity`/`fuzzyArabicSearch` refuse inputs over 10,000 characters (Levenshtein is O(n*m); document-sized pairs took tens of seconds).
+
 ## 1.3.0
 
 New:

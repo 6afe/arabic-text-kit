@@ -11,6 +11,8 @@
 
 
 [![CI](https://github.com/6afe/arabic-text-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/6afe/arabic-text-kit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/%406afe%2Fbayan)](https://www.npmjs.com/package/@6afe/bayan)
+[![npm downloads](https://img.shields.io/npm/dm/%406afe%2Fbayan)](https://www.npmjs.com/package/@6afe/bayan)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **[▶ Live demo](https://6afe.github.io/arabic-text-kit/examples/demo.html)** · [اقرأ التوثيق بالعربية](README.ar.md)
@@ -37,6 +39,16 @@ Arabic text that *looks* the same often isn't byte-for-byte identical:
 `الإدارة`, `الادارة` and `الإداره` are three different strings. That quietly
 breaks search, deduplication, matching user input, and URL generation in
 Arabic-language apps. This library normalizes those differences in one call.
+
+## Who is this for?
+
+- **Search in Arabic apps** — a user typing `الاداره` should find `الإدارة`.
+- **Invoices and Saudi/Gulf products** — tafqeet (تفقيط), currency words with
+  correct agreement (`ريالان`, `خمسة ريالات`), Saudi phone normalization.
+- **Chat and user input** — fix wrong-keyboard-layout typing (`sghl` → `سلام`),
+  convert Arabizi/Franco-Arabic (`ana raye7` → `أنا رايح`), clean bidi controls.
+- **Content sites** — Arabic slugs, Hijri dates, reading time, grapheme-safe
+  truncation that never splits diacritics or emoji.
 
 ## Install
 
@@ -212,10 +224,19 @@ npx @6afe/bayan ordinal 25               # الخامس والعشرون
 echo "محمّد" | npx @6afe/bayan transliterate
 ```
 
-## Demo
+## Examples
 
-Open [`examples/demo.html`](examples/demo.html) in a browser (serve the folder
-with any static server, e.g. `npx serve .`) to try the functions live.
+Runnable, dependency-free examples in [`examples/`](examples/):
+
+- [`search.mjs`](examples/search.mjs) — variant-insensitive search, highlighting
+  in the original text, and fuzzy ranking (`node examples/search.mjs`).
+- [`invoice.mjs`](examples/invoice.mjs) — tafqeet, currency words, plurals and
+  Hijri dates for an invoice.
+- [`chat-input.mjs`](examples/chat-input.mjs) — keyboard-layout fix, Arabizi
+  conversion and input cleanup for chat boxes.
+- [`demo.html`](examples/demo.html) — interactive browser demo:
+  **[try it live](https://6afe.github.io/arabic-text-kit/examples/demo.html)**,
+  or serve the folder locally (e.g. `npx serve .`).
 
 ## Development
 
@@ -233,6 +254,15 @@ npm test   # node --test, no dependencies to install
 - [ ] Reshaping helper for PDF/Canvas renderers
 
 Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+New here? Start with a
+[good first issue](https://github.com/6afe/arabic-text-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
+small, scoped, and reviewed kindly. If Bayān saves you time, a ⭐ on the repo
+helps other Arabic developers find it.
+
+Thanks to our contributors so far:
+[@A3GlS](https://github.com/A3GlS) (React highlighting example),
+[@ab0dah](https://github.com/ab0dah) (`toPersianDigits`), and
+[@mahdi-taghi](https://github.com/mahdi-taghi) (hamza slug tests).
 
 ## License
 

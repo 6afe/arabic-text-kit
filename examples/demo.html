@@ -4,22 +4,39 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Bayān (بيان) — demo</title>
+  <meta name="description" content="Interactive demo of @6afe/bayan — dependency-free Arabic text utilities for JavaScript and TypeScript." />
   <style>
     body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; }
-    textarea { width: 100%; min-height: 5rem; font-size: 1.1rem; padding: .6rem; }
+    textarea, input { width: 100%; font-size: 1.1rem; padding: .6rem; box-sizing: border-box; }
+    textarea { min-height: 5rem; }
     dt { font-weight: 700; margin-top: 1rem; }
     dd { margin: 0; background: #f4f4f5; padding: .4rem .7rem; border-radius: .5rem; word-break: break-word; }
+    mark { background: #fde68a; padding: 0 .15em; border-radius: .2em; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #18181b; color: #f4f4f5; }
+      dd { background: #27272a; }
+      mark { background: #854d0e; color: #fff; }
+    }
   </style>
 </head>
 <body>
   <h1>Bayān · بَيَان</h1>
-  <p>اكتب أي نص عربي وشوف النتائج مباشرة:</p>
+  <p>اكتب أي نص عربي وشوف النتائج مباشرة — أو جرّب البحث: اكتب «الاداره» وستجد «الإدارة» مظللة في النص الأصلي.</p>
   <textarea id="input">الإدارةُ الحديثةُ في عام ٢٠٢٦</textarea>
+  <p><label>بحث داخل النص: <input id="query" value="الاداره" /></label></p>
+  <p id="highlighted" aria-live="polite"></p>
   <dl id="out"></dl>
+  <p dir="ltr"><code>npm install @6afe/bayan</code> ·
+    <a href="https://github.com/6afe/arabic-text-kit">GitHub</a> ·
+    <a href="https://www.npmjs.com/package/@6afe/bayan">npm</a></p>
   <script type="module">
     import * as kit from "../src/index.js";
     const input = document.getElementById("input");
+    const query = document.getElementById("query");
     const out = document.getElementById("out");
+    const highlighted = document.getElementById("highlighted");
+    const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const rows = [
       ["normalizeArabic", kit.normalizeArabic],
       ["stripDiacritics", kit.stripDiacritics],
@@ -28,15 +45,20 @@
       ["slugifyArabic", kit.slugifyArabic],
       ["normalizeArabicExtended", kit.normalizeArabicExtended],
       ["sanitizeArabicInput", kit.sanitizeArabicInput],
+      ["fixKeyboardLayout", kit.fixKeyboardLayout],
+      ["arabiziToArabic", kit.arabiziToArabic],
       ["tafqeet (if number)", (t) => { const n = kit.parseArabicInt(t); return n === null ? "—" : kit.tafqeet(n); }],
       ["reading time", (t) => { const r = kit.estimateArabicReadingTime(t); return `${r.words} كلمة · ${r.minutes} دقيقة`; }],
     ];
     function render() {
+      // highlightArabicMatches escapes HTML in the text by default.
+      highlighted.innerHTML = kit.highlightArabicMatches(input.value, query.value);
       out.innerHTML = rows
-        .map(([name, fn]) => `<dt dir="ltr">${name}</dt><dd>${fn(input.value)}</dd>`)
+        .map(([name, fn]) => `<dt dir="ltr">${name}</dt><dd>${escapeHtml(String(fn(input.value)))}</dd>`)
         .join("");
     }
     input.addEventListener("input", render);
+    query.addEventListener("input", render);
     render();
   </script>
 </body>

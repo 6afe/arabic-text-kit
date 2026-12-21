@@ -145,6 +145,8 @@ so use `text.slice(start, end)` rather than slicing a normalized copy. If the
 query is empty or has no match, the component renders the original text
 without any `<mark>` elements.
 
+The [Vue 3 example](examples/vue-highlight.md) updates the highlights as you type.
+
 ```js
 fixKeyboardLayout("sghl");                    // "سلام"
 arabiziToArabic("ana raye7 elmadrasa bukra"); // "أنا رايح المدرسة بكرة"

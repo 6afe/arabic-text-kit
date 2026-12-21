@@ -39,6 +39,26 @@ const book = {
   few: "كتب", many: "كتابًا", other: "كتاب",
 };
 
+test("pluralizeArabic handles category boundaries and falls back to other for missing zero", () => {
+  const forms = {
+    one: "كتاب واحد", two: "كتابان", few: "كتب", many: "كتابًا", other: "كتاب",
+  };
+  for (const [count, expected] of [
+    [0, "كتاب"],
+    [1, "كتاب واحد"],
+    [2, "كتابان"],
+    [3, "كتب"],
+    [10, "كتب"],
+    [11, "كتابًا"],
+    [99, "كتابًا"],
+    [100, "كتاب"],
+  ]) {
+    assert.equal(pluralizeArabic(count, forms, { withNumber: false }), expected, `count: ${count}`);
+  }
+  assert.equal(pluralizeArabic(2, forms), "2 كتابان");
+  assert.equal(pluralizeArabic(11, forms, { arabicDigits: true }), "١١ كتابًا");
+});
+
 test("pluralizeArabic picks few for 3-10", () => {
   assert.equal(pluralizeArabic(5, book), "5 كتب");
 });

@@ -260,7 +260,14 @@ export function findArabicMatches(text, query) {
     const last = at + needle.length - 1;
     const start = indexMap[at];
     const end = indexMap[last] + lengthMap[last];
-    matches.push({ start, end, text: haystack.slice(start, end) });
+    // NFKC can expand one ligature across multiple normalized matches.
+    const previous = matches[matches.length - 1];
+    if (previous && start < previous.end) {
+      previous.end = end;
+      previous.text = haystack.slice(previous.start, end);
+    } else {
+      matches.push({ start, end, text: haystack.slice(start, end) });
+    }
     from = at + needle.length;
   }
   return matches;

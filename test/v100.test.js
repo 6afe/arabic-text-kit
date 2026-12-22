@@ -35,6 +35,19 @@ test("findArabicMatches ranges stay correct after emoji", () => {
   }
 });
 
+test("search highlights each original ligature once and keeps adjacent letters separate", () => {
+  assert.deepEqual(findArabicMatches("ﷲ", "ل"), [
+    { start: 0, end: 1, text: "ﷲ" },
+  ]);
+  assert.equal(highlightArabicMatches("ﷲ", "ل"), "<mark>ﷲ</mark>");
+  assert.equal(highlightArabicMatches("الله", "ل"), "ا<mark>ل</mark><mark>ل</mark>ه");
+
+  // ا + lam-alef ligature + ل expands to two matches that share the ligature.
+  assert.deepEqual(findArabicMatches("اﻻل", "ال"), [
+    { start: 0, end: 3, text: "اﻻل" },
+  ]);
+});
+
 test("search folds Persian/Urdu letters in both directions", () => {
   assert.equal(arabicContains("کتاب جديد", "كتاب"), true);
   assert.equal(arabicContains("كتاب جديد", "کتاب"), true);

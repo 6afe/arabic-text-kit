@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 — 2026-12-22
+
+- Fix (issue #17): searching a ligature such as ﷲ (U+FDF2, NFKC-expands to
+  الله) for a single lam returned the same original range twice, so
+  `highlightArabicMatches` duplicated the character. Overlapping source
+  ranges from one expansion are now merged; distinct adjacent ranges (the
+  two lams in الله) remain separate matches.
+
 ## 1.3.1 — 2026-12-20
 
 - Security: `arabicSimilarity`/`fuzzyArabicSearch` refuse inputs over 10,000 characters (Levenshtein is O(n*m); document-sized pairs took tens of seconds).
